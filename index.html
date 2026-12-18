@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gentlemen Productions</title>
+<meta name="claude:search" content="Gentlemen Productions website: Cairo agency for commercials, live events and film, with selected work, case studies, a captioned archive of 177 shoots and the partners' bios">
+<meta name="description" content="Gentlemen Productions, Cairo. Commercials, live events and film.">
+<meta name="theme-color" content="#1C1A17">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=JetBrains+Mono:wght@400;500&family=Lalezar&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/wheel.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-loading">
+
+<!-- ============ LOADER (first visit only) ============ -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="band band--top"></div>
+  <div class="loader-mid">
+    <img class="loader-wheel" src="assets/wheel.svg" alt="">
+    <div class="loader-word">
+      <span class="lw-en">Gentlemen</span>
+      <span class="lw-ar" lang="ar" dir="rtl">چنتلمِن</span>
+    </div>
+    <div class="loader-meta mono"><span>Productions · Cairo</span><span id="loadCount">000</span></div>
+  </div>
+  <div class="band band--bottom"></div>
+</div>
+
+<!-- page-change curtain -->
+<div class="curtain" id="curtain" aria-hidden="true"><div class="band"></div><img src="assets/wheel.svg" alt=""><div class="band band--rev"></div></div>
+
+<div class="cursor" aria-hidden="true"><span class="cursor-dot"></span><span class="cursor-ring"><span class="cursor-label"></span></span></div>
+
+<!-- ============ HEADER ============ -->
+<header class="site-head" id="head">
+  <a class="brand" href="#home" aria-label="Gentlemen Productions, home">
+    <img src="assets/wheel.svg" alt="" class="brand-wheel">
+    <span class="brand-word">Gentlemen</span>
+    <span class="brand-ar" lang="ar" dir="rtl">چنتلمِن</span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#commercials" data-cursor="Go">Commercials</a>
+    <a href="#events" data-cursor="Go">Live events</a>
+    <a href="#stills" data-cursor="Go">Stills</a>
+    <a href="#studio" data-cursor="Go">Studio</a>
+    <a href="#contact" data-cursor="Go">Contact</a>
+  </nav>
+  <div class="head-hud mono"><span class="rec"><i></i>REC</span><span>CAIRO <b id="clock">--:--:--</b></span></div>
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mnav"><span></span><span></span><em class="sr">Menu</em></button>
+</header>
+<div class="mnav" id="mnav" hidden>
+  <div class="band"></div>
+  <nav aria-label="Mobile">
+    <a href="#home">Home</a><a href="#commercials">Commercials</a><a href="#events">Live events</a><a href="#stills">Stills</a><a href="#studio">Studio</a><a href="#contact">Contact</a>
+  </nav>
+  <p class="mnav-ar" lang="ar" dir="rtl">چنتلمِن للإنتاج</p>
+</div>
+
+<main id="main">
+
+<!-- =====================================================================
+     HOME
+     ===================================================================== -->
+<div class="view" data-view="home">
+
+<!-- HERO SHOWREEL -->
+<section class="hero" id="hero" data-tone="dark" aria-roledescription="carousel" aria-label="Showreel">
+  <div class="stage" id="stage">
+    <div class="slides" id="slides" aria-live="off"></div>
+    <div class="stage-shade" aria-hidden="true"></div>
+    <p class="stage-cap" id="stageCap" aria-hidden="true"><span class="cap-n mono" id="capN">01</span><span class="cap-t" id="capT"></span><span class="cap-m mono" id="capM"></span></p>
+  </div>
+
+  <div class="hero-ui">
+    <div class="hero-copy">
+      <p class="kicker mono reveal-up">Gentlemen Productions <span class="dot"></span> Cairo</p>
+      <h1 class="hero-title">
+        <span class="ln"><span>Spectacle,</span></span>
+        <span class="ln"><span><em>made properly.</em></span></span>
+      </h1>
+      <p class="hero-sub reveal-up">Commercials, live events and film, produced with old-school manners and new-school machinery.</p>
+    </div>
+
+    <div class="reel" id="reel">
+      <div class="reel-ctrl">
+        <button class="rbtn rbtn--play" id="playBtn" type="button" aria-label="Pause the showreel" data-cursor="Pause">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="21"/><circle class="ring" id="ring" cx="24" cy="24" r="21"/></svg>
+          <span class="ico ico-pause" aria-hidden="true"><i></i><i></i></span><span class="ico ico-play" aria-hidden="true"></span>
+        </button>
+        <button class="rbtn" id="prevBtn" type="button" aria-label="Previous frame" data-cursor="Back">&larr;</button>
+        <p class="reel-count mono" aria-hidden="true"><b id="cntI">01</b><span>/</span><span id="cntN">06</span></p>
+        <button class="rbtn" id="nextBtn" type="button" aria-label="Next frame" data-cursor="Next">&rarr;</button>
+        <button class="reel-open mono" id="openBtn" type="button" data-cursor="Open">View the work <span aria-hidden="true">↗</span></button>
+      </div>
+      <ol class="reel-index" id="reelIndex" aria-label="Choose a frame"></ol>
+    </div>
+  </div>
+</section>
+
+<div class="band band--roll" aria-hidden="true"></div>
+
+<!-- INTRO -->
+<section class="intro" data-tone="light">
+  <div class="wrap">
+    <p class="label mono">Who we are</p>
+    <p class="mani-text" data-words>We are producers first. Our team has run sets for some of the biggest brands in the region and produced national ceremonies broadcast live from Cairo and Luxor. Now we do it under one name, for brands, broadcasters and the stage.</p>
+    <p class="mani-ar" lang="ar" dir="rtl" data-reveal>أخلاق الچنتلمِن، وأدوات العصر.</p>
+  </div>
+</section>
+
+<!-- SELECTED WORK -->
+<section class="sel" data-tone="light" aria-labelledby="selTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="label mono">Selected commercials</p>
+        <h2 class="h2" id="selTitle" data-split>Six commercials, <em>up close.</em></h2>
+      </div>
+      <a class="more mono" href="#commercials" data-cursor="Go">All commercials <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="sel-grid" id="selGrid"></div>
+  </div>
+</section>
+
+<!-- BIG NIGHTS TEASER -->
+<section class="nights" data-tone="dark">
+  <a class="nights-link" href="#events" data-cursor="Go">
+    <picture>
+      <source media="(orientation: portrait) and (max-width: 900px)" srcset="img/n/ricci-p1080.webp">
+      <img src="img/n/ricci-1600.webp" srcset="img/n/ricci-1600.webp 1600w, img/n/ricci-2560.webp 2560w" sizes="100vw" alt="Models descend the lit temple stairs at the Stefano Ricci show, Temple of Hatshepsut" loading="lazy" decoding="async">
+    </picture>
+    <span class="nights-copy">
+      <span class="label mono">Live events</span>
+      <span class="nights-t">National ceremonies, a fashion house at Hatshepsut, a headline show at the Pyramids.</span>
+      <span class="more mono">See the live events <span aria-hidden="true">→</span></span>
+    </span>
+  </a>
+</section>
+
+<!-- WHAT WE MAKE -->
+<section class="services" data-tone="light">
+  <div class="wrap">
+    <p class="label mono">What we make</p>
+    <h2 class="h2" data-split>One studio, <em>four stages.</em></h2>
+    <div class="svc-grid">
+      <a class="svc" href="#commercials" data-cursor="Go" style="--bg:url(img/s/ads-1000.webp)">
+        <span class="svc-n mono">A</span><h3>Commercials</h3><p>TV and social campaigns, from script to the last colour pass.</p><p class="svc-ar" lang="ar" dir="rtl">إعلانات</p>
+      </a>
+      <a class="svc" href="#events" data-cursor="Go" style="--bg:url(img/s/events-1000.webp)">
+        <span class="svc-n mono">B</span><h3>Live events</h3><p>Ceremonies, concerts, launches and shows, built and broadcast.</p><p class="svc-ar" lang="ar" dir="rtl">فعاليات</p>
+      </a>
+      <a class="svc" href="#commercials" data-f="film" data-cursor="Go" style="--bg:url(img/s/films-1000.webp)">
+        <span class="svc-n mono">C</span><h3>Films</h3><p>Documentaries, institutional and music films with a cinema finish.</p><p class="svc-ar" lang="ar" dir="rtl">أفلام</p>
+      </a>
+      <article class="svc svc--next" style="--bg:url(img/s/next-1000.webp)">
+        <span class="svc-n mono">D</span><h3>Film &amp; TV</h3><p>Next on the slate: cinema and television, developed in house.</p><p class="svc-ar" lang="ar" dir="rtl">سينما وتلفزيون</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- PARTNERS TEASER -->
+<section class="pteaser" data-tone="dark">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="label mono">The gentlemen</p>
+        <h2 class="h2" data-split>Three partners, <em>one studio.</em></h2>
+      </div>
+      <a class="more mono" href="#studio" data-cursor="Go">Meet the partners <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="pt-grid">
+      <a class="pt" href="#studio" data-reveal><span class="pt-n mono">01</span><b>Nour Amr</b><span class="mono">Producer</span><span class="pt-l">Line producer on set, post producer in the edit, producer on brand and state films.</span></a>
+      <a class="pt" href="#studio" data-reveal><span class="pt-n mono">02</span><b>Mostafa ELShakaa</b><span class="mono">Creative director</span><span class="pt-l">Writer-director and brand builder. Leads the idea, the look and the finish, and the move into film and TV.</span></a>
+      <a class="pt" href="#studio" data-reveal><span class="pt-n mono">03</span><b>Mustafa Wafa</b><span class="mono">Operations</span><span class="pt-l">More than fifteen years building and training teams, nine of them at Vodafone. Runs operations and people.</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" data-tone="teal">
+  <div class="wrap cta-in">
+    <h2 class="h2" data-split>Got a brief? <em>Let’s make it.</em></h2>
+    <a class="send" href="#contact" data-cursor="Go"><span>Start a project</span><img src="assets/wheel.svg" alt=""></a>
+  </div>
+</section>
+</div>
+
+<!-- =====================================================================
+     COMMERCIALS (and films)
+     ===================================================================== -->
+<div class="view" data-view="commercials" hidden>
+  <header class="page-head" data-tone="light">
+    <div class="wrap">
+      <p class="label mono">Commercials</p>
+      <h1 class="h1" data-split>Commercials <em>&amp; films.</em></h1>
+      <p class="page-lede">TV and social campaigns, brand films and documentaries. Gentlemen Productions’ own work is marked as ours. On everything made with another house, the card says what Nour Amr did on it.</p>
+    </div>
+  </header>
+
+  <section class="work" data-tone="light">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="label mono">Selected campaigns</p>
+          <h2 class="h2" data-split>Brands on <em>screen.</em></h2>
+        </div>
+        <div class="filters" id="adFilters" role="group" aria-label="Filter commercials and films">
+          <button class="chip is-on" data-f="all" type="button" aria-pressed="true">All</button>
+          <button class="chip" data-f="ad" type="button" aria-pressed="false">Commercials</button>
+          <button class="chip" data-f="film" type="button" aria-pressed="false">Films</button>
+        </div>
+      </div>
+      <div class="grid" id="adGrid"></div>
+      <p class="fine">Made with production houses and agencies including Key Films, Media Hub, Butter Films, Digitent World and Movement Production. All rights stay with their owners.</p>
+      <a class="xlink" href="#events" data-cursor="Go"><span class="label mono">Next page</span><span class="xlink-t">Live events <span aria-hidden="true">→</span></span></a>
+    </div>
+  </section>
+</div>
+
+<!-- =====================================================================
+     LIVE EVENTS
+     ===================================================================== -->
+<div class="view" data-view="events" hidden>
+  <header class="page-head" data-tone="light">
+    <div class="wrap">
+      <p class="label mono">Live events</p>
+      <h1 class="h1" data-split>The big <em>nights.</em></h1>
+      <p class="page-lede">National ceremonies broadcast live, a fashion house at the Temple of Hatshepsut, a forum in Sharm El Sheikh and two nights at the Pyramids. Each case says who it was made with and what Nour Amr did on it.</p>
+    </div>
+  </header>
+
+  <section class="mega" id="spectacle" data-tone="dark" aria-label="Six live events">
+    <div class="mega-sticky">
+      <div class="mega-head">
+        <p class="label mono">Live events</p>
+        <p class="mega-count mono"><b id="megaIdx">01</b> / <span id="megaTot">06</span></p>
+      </div>
+      <div class="mega-track" id="megaTrack"></div>
+      <div class="mega-bar"><i id="megaBar"></i></div>
+    </div>
+  </section>
+
+  <section class="work work--ev" data-tone="light">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="label mono">Also live</p>
+          <h2 class="h2" data-split>More <em>events.</em></h2>
+        </div>
+        <a class="more mono" href="#stills" data-arch="event" data-cursor="Go">Event stills in the archive <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="grid" id="evGrid"></div>
+      <a class="xlink" href="#commercials" data-cursor="Go"><span class="label mono">Next page</span><span class="xlink-t">Commercials &amp; films <span aria-hidden="true">→</span></span></a>
+    </div>
+  </section>
+</div>
+
+<!-- =====================================================================
+     STILLS
+     ===================================================================== -->
+<div class="view" data-view="stills" hidden>
+  <header class="page-head" data-tone="light">
+    <div class="wrap">
+      <p class="label mono">Stills</p>
+      <h1 class="h1" data-split>From the set, <em>frame by frame.</em></h1>
+      <div class="stats">
+        <div class="stat" data-reveal><b data-count="177">0</b><span>shoots in the archive</span></div>
+        <div class="stat" data-reveal><b data-count="7027">0</b><span>frames in our picture library</span></div>
+        <div class="stat" data-reveal><b data-count="34">0</b><span>brands, agencies and houses our team has worked with</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="onset" data-tone="dark">
+    <div class="strip" id="strip">
+      <div class="strip-ctrl wrap">
+        <p class="mono">On set · drag or use the arrows</p>
+        <div><button class="arrow" data-dir="-1" type="button" aria-label="Previous frames">&larr;</button><button class="arrow" data-dir="1" type="button" aria-label="Next frames">&rarr;</button></div>
+      </div>
+      <div class="strip-scroll" id="stripScroll" tabindex="0" aria-label="Behind the scenes photographs" data-cursor="Drag"></div>
+    </div>
+  </section>
+
+  <section class="archive" data-tone="light">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="label mono">The archive</p>
+          <h2 class="h2" data-split>177 shoots, <em>A to Z.</em></h2>
+        </div>
+        <div class="arch-tools">
+          <label class="search"><span class="sr">Search the archive</span><input id="archSearch" type="search" placeholder="Search 177 shoots" autocomplete="off"></label>
+          <div class="filters" id="archFilters" role="group" aria-label="Filter archive">
+            <button class="chip is-on" data-f="all" type="button" aria-pressed="true">All</button><button class="chip" data-f="ad" type="button" aria-pressed="false">Commercials</button><button class="chip" data-f="event" type="button" aria-pressed="false">Live events</button><button class="chip" data-f="film" type="button" aria-pressed="false">Films</button><button class="chip" data-f="place" type="button" aria-pressed="false">Locations</button>
+          </div>
+        </div>
+      </div>
+      <div class="arch-cols mono" aria-hidden="true"><span>No.</span><span>Title</span><span>Type</span><span>Frame</span></div>
+      <ul class="arch-list" id="archList"></ul>
+      <p class="arch-count mono" id="archCount"></p>
+    </div>
+    <div class="arch-peek" id="archPeek" aria-hidden="true"><img alt=""><span class="mono"></span></div>
+  </section>
+</div>
+
+<!-- =====================================================================
+     STUDIO
+     ===================================================================== -->
+<div class="view" data-view="studio" hidden>
+  <header class="page-head" data-tone="light">
+    <div class="wrap">
+      <p class="label mono">Studio</p>
+      <h1 class="h1" data-split>The people <em>behind the work.</em></h1>
+      <p class="page-lede">Gentlemen Productions is a Cairo studio for commercials, live events and film, run by three partners who cover the whole job: the idea, the set, the edit and the people.</p>
+    </div>
+  </header>
+
+  <section class="people" data-tone="dark" aria-labelledby="pplTitle">
+    <div class="wrap">
+      <p class="label mono">The partners</p>
+      <h2 class="h2 sr" id="pplTitle">The partners</h2>
+
+      <article class="bio" data-reveal>
+        <div class="bio-side">
+          <p class="bio-no mono">01</p>
+          <p class="p-role mono">Partner · Producer</p>
+          <h4 class="mono">Leads</h4>
+          <ul class="bio-leads"><li>Production and budgets</li><li>Crews, locations and permits</li><li>Post-production and delivery</li></ul>
+        </div>
+        <div class="bio-main">
+          <h3>Nour Amr</h3>
+          <p class="bio-lede">Line producer on set, post producer in the edit.</p>
+          <p>Nour is a Cairo producer who has worked every stage of a production: line producer on set, post producer in the edit, and producer on films for brands and public institutions. Since 2019 that has meant Key Films TV, then Butter Films, Team Work Productions, Cinegram, White Films EG, White Owls Studio and Digitent World, and from 2025 Aires Films, on campaigns for agencies including Leo Burnett, JWT, FP7 McCann, Saatchi &amp; Saatchi and Impact BBDO.</p>
+          <p>Credits include line producer on El Abd Patisserie and the Housing &amp; Development Bank, post producer on Helw El Sham, Halwani and Marriott Mena House, and producer of the World Youth Forum’s Sharm El Sheikh film.</p>
+          <blockquote class="bio-q"><p>“I start with what the audience should feel. That shapes the treatment and the shoot plan.”</p></blockquote>
+          <ul class="bio-facts mono"><li><b>Since</b> 2019</li><li><b>Houses</b> Key Films TV · Butter Films · White Films EG · Digitent World · Aires Films</li><li><b>Studied</b> Higher Cinema Institute · Modern Sciences and Arts University</li></ul>
+          <p class="p-links mono"><a href="https://vimeo.com/nouramr" target="_blank" rel="noopener">Vimeo</a> · <a href="https://www.linkedin.com/in/nouramrr" target="_blank" rel="noopener">LinkedIn</a></p>
+        </div>
+      </article>
+
+      <article class="bio" data-reveal>
+        <div class="bio-side">
+          <p class="bio-no mono">02</p>
+          <p class="p-role mono">Partner · Creative director</p>
+          <h4 class="mono">Leads</h4>
+          <ul class="bio-leads"><li>Creative direction and treatments</li><li>Brand, identity and digital</li><li>Film and television development</li></ul>
+        </div>
+        <div class="bio-main">
+          <h3>Mostafa ELShakaa</h3>
+          <p class="bio-lede">Writer-director and brand builder. The idea, the look and the finish.</p>
+          <p>Mostafa writes and directs, and builds brands from the ground up. He has taken a luxury label from its name and identity to its packaging, print and website, designed a bilingual screenwriting app and written an investor deck, and he is developing his own dark dramas for the screen.</p>
+          <p>For ten years he also ran a made-to-order linen business for private estates in the UAE and for resorts and villas from the Seychelles to Montenegro. It taught him how the most demanding clients judge quality, and how to deliver it on their deadline. At Gentlemen he leads creative direction, brand and digital, and the studio’s move into film and television.</p>
+          <ul class="bio-facts mono"><li><b>Born</b> England</li><li><b>Raised</b> Saudi Arabia and Heliopolis</li><li><b>Clients</b> Private estates and resorts in the Gulf and Europe</li></ul>
+        </div>
+      </article>
+
+      <article class="bio" data-reveal>
+        <div class="bio-side">
+          <p class="bio-no mono">03</p>
+          <p class="p-role mono">Partner · Operations</p>
+          <h4 class="mono">Leads</h4>
+          <ul class="bio-leads"><li>Operations and scheduling</li><li>Hiring, onboarding and training</li><li>Client processes and systems</li></ul>
+        </div>
+        <div class="bio-main">
+          <h3>Mustafa Wafa</h3>
+          <p class="bio-lede">More than fifteen years building teams and training them.</p>
+          <p>Mustafa Wafa spent nine years at Vodafone International Services, starting on the UK accounts in 2010 and rising to senior instructor for enterprise accounts, with a hand in the company’s training strategy. That included supervising training for the launch of Vodafone’s Alexandria site and delivering courses in Romania.</p>
+          <p>From there came training and HR at Ershad Consultancy and, since 2024, operations and HR at GenTech Marketing, running lead delivery, client systems and complaints. At Gentlemen, Mustafa runs operations and people: who is hired, how crews are trained, and that every production keeps to its schedule.</p>
+          <ul class="bio-facts mono"><li><b>Vodafone</b> 2010–2019</li><li><b>Studied</b> Pharmaceutical sciences, Cairo University</li><li><b>Also</b> Live sound, music production, 2D animation</li></ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="approach" data-tone="light">
+    <div class="wrap">
+      <p class="label mono">How we work</p>
+      <h2 class="h2" data-split>Four stages, <em>one team.</em></h2>
+      <ol class="steps">
+        <li data-reveal><span class="mono">01</span><h3>Develop</h3><p>Idea, script, treatment and a budget that tells the truth.</p></li>
+        <li data-reveal><span class="mono">02</span><h3>Prepare</h3><p>Locations, permits, casting, sets and the right camera package.</p></li>
+        <li data-reveal><span class="mono">03</span><h3>Shoot</h3><p>Film sets, stadium stages, temples, rooftops and the open desert.</p></li>
+        <li data-reveal><span class="mono">04</span><h3>Finish</h3><p>Edit, grade, sound and delivery for TV, social and the big screen.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="names" data-tone="teal" aria-label="Who our team has worked with">
+    <p class="label mono wrap">Brands, agencies and production houses our team has worked with</p>
+    <div class="marquee marquee--names" id="mqClients"></div>
+    <div class="marquee marquee--names marquee--rev" id="mqAgencies"></div>
+    <div class="marquee marquee--names" id="mqHouses"></div>
+  </section>
+
+  <section class="next" id="next" data-tone="dark">
+    <div class="next-frame">
+      <img src="img/f/ent-281.webp" alt="The Pyramids of Giza at sunrise, from the Khufu Solar Boat documentary" loading="lazy" decoding="async">
+      <div class="next-bars"><i></i><i></i></div>
+      <div class="next-copy">
+        <p class="label mono">Coming soon</p>
+        <h2 class="h2">Next: cinema <em>&amp; television.</em></h2>
+        <p class="next-ar" lang="ar" dir="rtl">قريباً: سينما وتلفزيون</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- =====================================================================
+     CONTACT
+     ===================================================================== -->
+<div class="view" data-view="contact" hidden>
+  <section class="contact" data-tone="light">
+    <div class="wrap contact-grid">
+      <div>
+        <p class="label mono">Contact</p>
+        <h1 class="h1" data-split>Tell us what <em>you are making.</em></h1>
+        <p class="c-mail">Write to <a href="mailto:info@gentlemanproductions.co" id="mailLink">info@gentlemanproductions.co</a> <button class="copy mono" id="copyMail" type="button">Copy</button></p>
+        <p class="c-loc mono">Cairo, Egypt</p>
+      </div>
+      <form class="brief" id="brief" novalidate>
+        <div class="f-row"><label>Your name<input name="name" required autocomplete="name"></label><label>Company<input name="company" autocomplete="organization"></label></div>
+        <fieldset class="f-type"><legend>What is it?</legend>
+          <label><input type="radio" name="type" value="Commercial" checked><span>Commercial</span></label>
+          <label><input type="radio" name="type" value="Live event"><span>Live event</span></label>
+          <label><input type="radio" name="type" value="Film"><span>Film</span></label>
+          <label><input type="radio" name="type" value="Something else"><span>Something else</span></label>
+        </fieldset>
+        <label>Email<input name="email" type="email" required autocomplete="email"></label>
+        <label>The brief, in a few lines<textarea name="msg" rows="4"></textarea></label>
+        <button class="send" type="submit" data-cursor="Send"><span>Send the brief</span><img src="assets/wheel.svg" alt=""></button>
+        <p class="f-note mono" id="briefNote" role="status"></p>
+      </form>
+    </div>
+  </section>
+</div>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="foot" data-tone="dark">
+  <div class="band band--roll"></div>
+  <div class="foot-word" aria-hidden="true"><span>Gentlemen</span></div>
+  <div class="wrap foot-row">
+    <p class="foot-ar" lang="ar" dir="rtl">چنتلمِن للإنتاج</p>
+    <nav class="foot-nav mono" aria-label="Footer"><a href="#home">Home</a><a href="#commercials">Commercials</a><a href="#events">Live events</a><a href="#stills">Stills</a><a href="#studio">Studio</a><a href="#contact">Contact</a></nav>
+    <p class="mono foot-fine">Work shown is credited per project. Rights remain with their owners.</p>
+  </div>
+  <div class="band band--roll band--rev"></div>
+</footer>
+
+<!-- ============ CASE OVERLAY ============ -->
+<div class="case" id="case" role="dialog" aria-modal="true" aria-labelledby="caseTitle" hidden>
+  <div class="case-inner">
+    <header class="case-head">
+      <div>
+        <p class="mono case-kind" id="caseKind"></p>
+        <h2 id="caseTitle"></h2>
+        <p class="case-ar" id="caseAr" lang="ar" dir="rtl"></p>
+      </div>
+      <button class="case-close mono" id="caseClose" type="button" data-cursor="Close">Close ✕</button>
+    </header>
+    <div class="case-body">
+      <div class="case-info">
+        <p class="case-role" id="caseRole"></p>
+        <p class="case-meta mono" id="caseMeta"></p>
+        <p class="case-blurb" id="caseBlurb"></p>
+        <p class="case-credit mono" id="caseCredit"></p>
+      </div>
+      <div class="viewer">
+        <div class="viewer-scroll" id="viewer" tabindex="0" aria-label="Case photographs"></div>
+        <div class="viewer-ctrl mono">
+          <button class="arrow" id="vPrev" type="button" aria-label="Previous photograph">&larr;</button>
+          <span id="vCount">1 / 1</span>
+          <button class="arrow" id="vNext" type="button" aria-label="Next photograph">&rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- archive lightbox -->
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Archive frame" hidden>
+  <figure><img id="lbImg" alt=""><figcaption class="mono" id="lbCap"></figcaption></figure>
+  <div class="lb-actions"><button class="chip" id="lbCase" type="button" hidden>Open the case</button><button class="chip" id="lbClose" type="button">Close ✕</button></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
