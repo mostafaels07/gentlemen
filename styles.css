@@ -606,3 +606,11 @@ a.svc:focus-visible{outline:2px solid var(--terra);outline-offset:4px}
   .bio-side h4{order:2;margin:22px 0 10px}
   .bio-leads{order:3}
 }
+
+/* Commercials page cover (round 6) */
+.page-cover{display:block;position:relative;background:var(--ink);overflow:hidden}
+.page-cover img{display:block;width:100%;height:auto;max-height:92vh;object-fit:cover;object-position:50% 40%}
+.page-head--cover{padding-top:clamp(22px,4vh,44px)}
+.cover-cap{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin:0 0 clamp(28px,5vh,56px)}
+@media (orientation: portrait) and (max-width: 900px){.page-cover img{aspect-ratio:4/3;height:auto}}
+.page-cover::after{content:"";position:absolute;left:0;right:0;top:0;height:clamp(90px,16vh,150px);background:linear-gradient(rgba(12,11,9,.5),rgba(12,11,9,0));pointer-events:none}
