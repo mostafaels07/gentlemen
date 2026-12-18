@@ -260,36 +260,41 @@
     return layoutGrid;
   }
 
-  /* ================= commercials & films ================= */
+  /* ================= filters ================= */
+  function wireFilters(box, grid, layout) {
+    const f = v => {
+      $$('.chip', box).forEach(x => { const on = x.dataset.f === v; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
+      $$('.card', grid).forEach(c => c.classList.toggle('hide', v !== 'all' && c.dataset.cat !== v)); layout();
+    };
+    $$('.chip', box).forEach(b => b.addEventListener('click', () => f(b.dataset.f)));
+    return f;
+  }
+
+  /* ================= commercials & films (company work only) ================= */
   let adFilter = null;
   function initCommercials() {
     const grid = $('#adGrid');
-    const order = ['finish-bosch', 'district-5', 'el-abd', 'helw-el-sham', 'nadec', 'halwani', 'hdb', 'mena-house', 'contact', 'tmg-privado', 'il-monte-galala',
-      'toyota', 'valu', 'didi', 'sprite', 'we-akram', 'experience-egypt', 'khufu', 'skydive', 'bos-ya-kbeer', 'nmec', 'badr', 'mcit'];
-    const list = order.map(id => caseById[id]).filter(c => c && c.cat !== 'event');
-    D.cases.forEach(c => { if (c.cat !== 'event' && !list.includes(c)) list.push(c); });
-    const layout = buildGrid(grid, list, 'commercials');
-    adFilter = f => {
-      $$('#adFilters .chip').forEach(x => { const on = x.dataset.f === f; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
-      $$('.card', grid).forEach(c => c.classList.toggle('hide', f !== 'all' && c.dataset.cat !== f)); layout();
-    };
-    $$('#adFilters .chip').forEach(b => b.addEventListener('click', () => adFilter(b.dataset.f)));
+    const order = ['finish-bosch', 'district-5', 'barns', 'il-monte-galala', 'nadec', 'asar', 'majhool', 'mazloum'];
+    const list = order.map(id => caseById[id]).filter(c => c && c.grp === 'co' && c.cat !== 'event');
+    D.cases.forEach(c => { if (c.grp === 'co' && c.cat !== 'event' && !list.includes(c)) list.push(c); });
+    adFilter = wireFilters($('#adFilters'), grid, buildGrid(grid, list, 'commercials'));
   }
 
-  /* ================= live events ================= */
-  const megaCases = D.cases.filter(c => c.mega);
-  let megaOn = false, mega, track, panels = [];
-  function initEvents() {
-    track = $('#megaTrack'); mega = $('#spectacle');
-    $('#megaTot').textContent = pad(megaCases.length);
-    megaCases.forEach((c, i) => {
+  /* ================= big-night scroll panels (Live events, Nour's work) ================= */
+  const megas = [];
+  const PORTRAIT_MQ = '(orientation: portrait) and (max-width: 900px)';
+  function buildMega(sec, list, view) {
+    const track = $('.mega-track', sec); $('.m-tot', sec).textContent = pad(list.length);
+    list.forEach((c, i) => {
       const a = el('article', 'panel');
-      const fig = el('figure'); const im = el('img');
-      if (c.cover) { im.srcset = `${c.cover}-1280.webp 1280w, ${c.cover}-1920.webp 1920w, ${c.cover}-2560.webp 2560w`; im.sizes = '100vw'; im.src = `${c.cover}-1920.webp`; im.alt = c.title + ', ' + c.imgs[0].cap; }
-      else { im.src = c.imgs[0].src; im.alt = c.title + ', ' + c.imgs[0].cap; }
-      im.loading = i < 2 ? 'eager' : 'lazy'; im.decoding = 'async'; fig.appendChild(im); a.appendChild(fig);
+      const fig = el('figure'); const pic = el('picture'); const im = el('img');
+      if (c.coverP) { const so = el('source'); so.media = PORTRAIT_MQ; so.srcset = c.coverP; pic.appendChild(so); }
+      if (c.cover) { im.srcset = c.cover + '-1280.webp 1280w, ' + c.cover + '-1920.webp 1920w, ' + c.cover + '-2560.webp 2560w'; im.sizes = '100vw'; im.src = c.cover + '-1920.webp'; }
+      else im.src = c.imgs[0].src;
+      im.alt = c.title + ', ' + c.imgs[0].cap;
+      im.loading = i < 2 ? 'eager' : 'lazy'; im.decoding = 'async'; pic.appendChild(im); fig.appendChild(pic); a.appendChild(fig);
       const copy = el('div', 'panel-copy');
-      const l = el('div'); l.appendChild(el('p', 'panel-n', pad(i + 1) + ' / ' + pad(megaCases.length) + ' · ' + c.kind)); l.appendChild(el('h3', null, c.title));
+      const l = el('div'); l.appendChild(el('p', 'panel-n', pad(i + 1) + ' / ' + pad(list.length) + ' · ' + c.kind)); l.appendChild(el('h3', null, c.title));
       if (c.ar) { const ar = el('p', 'p-ar', c.ar); ar.lang = 'ar'; ar.dir = 'rtl'; l.appendChild(ar); }
       const r = el('div'); r.appendChild(el('p', 'p-meta mono', c.meta)); if (c.blurb) r.appendChild(el('p', 'p-blurb', c.blurb));
       if (c.role) r.appendChild(el('p', 'p-credit mono c-role', c.role));
@@ -297,24 +302,44 @@
       const b = el('button', 'open-btn'); b.type = 'button'; b.dataset.case = c.id; b.dataset.cursor = 'Open'; b.append('Open the case (' + c.imgs.length + ' frames)'); const w = el('img'); w.src = WHEEL; w.alt = ''; b.appendChild(w); r.appendChild(b);
       copy.append(l, r); a.appendChild(copy); track.appendChild(a);
     });
-    panels = $$('.panel', track);
+    megas.push({ sec, track, list, view, panels: $$('.panel', track), on: false });
     megaLayout();
-    buildGrid($('#evGrid'), D.cases.filter(c => c.cat === 'event' && !c.mega), 'events');
   }
   function megaLayout() {
-    if (!mega) return;
-    megaOn = innerWidth > 820 && !RM;
-    mega.style.height = megaOn ? (megaCases.length * 100) + 'vh' : '';
-    mega.classList.toggle('stacked', !megaOn);
-    if (!megaOn) { track.style.transform = ''; panels.forEach(p => { p.querySelector('img').style.transform = ''; }); }
+    megas.forEach(m => {
+      m.on = innerWidth > 820 && !RM && m.list.length > 1;
+      m.sec.style.height = m.on ? (m.list.length * 100) + 'vh' : '';
+      m.sec.classList.toggle('stacked', !m.on);
+      if (!m.on) { m.track.style.transform = ''; m.panels.forEach(p => { p.querySelector('img').style.transform = ''; }); }
+    });
   }
   function megaScroll() {
-    if (!megaOn || current !== 'events') return;
-    const r = mega.getBoundingClientRect(); const span = r.height - innerHeight; if (span <= 0) return;
-    const pr = clamp(-r.top / span, 0, 1); const x = pr * (megaCases.length - 1);
-    track.style.transform = 'translate3d(' + (-x * innerWidth) + 'px,0,0)';
-    panels.forEach((p, i) => { const loc = clamp(x - i, -1, 1); p.querySelector('img').style.transform = 'translate3d(' + (loc * 7) + '%,0,0) scale(' + (1 + Math.abs(loc) * .06) + ')'; });
-    $('#megaIdx').textContent = pad(Math.round(x) + 1); $('#megaBar').style.width = (pr * 100) + '%';
+    megas.forEach(m => {
+      if (!m.on || current !== m.view) return;
+      const r = m.sec.getBoundingClientRect(); const span = r.height - innerHeight; if (span <= 0) return;
+      const pr = clamp(-r.top / span, 0, 1); const x = pr * (m.list.length - 1);
+      m.track.style.transform = 'translate3d(' + (-x * innerWidth) + 'px,0,0)';
+      m.panels.forEach((p, i) => { const loc = clamp(x - i, -1, 1); p.querySelector('img').style.transform = 'translate3d(' + (loc * 7) + '%,0,0) scale(' + (1 + Math.abs(loc) * .06) + ')'; });
+      $('.m-idx', m.sec).textContent = pad(Math.round(x) + 1); $('.mega-bar i', m.sec).style.width = (pr * 100) + '%';
+    });
+  }
+
+  /* ================= live events (company work only) ================= */
+  function initEvents() {
+    buildMega($('#evMega'), D.cases.filter(c => c.grp === 'co' && c.cat === 'event'), 'events');
+  }
+
+  /* ================= Nour's past work ================= */
+  let nourFilter = null;
+  function initNour() {
+    buildMega($('#nourMega'), D.cases.filter(c => c.grp !== 'co' && c.mega), 'nour');
+    const grid = $('#nourGrid');
+    const order = ['el-abd', 'hdb', 'helw-el-sham', 'halwani', 'mena-house', 'badr', 'contact', 'tmg-privado', 'toyota', 'valu', 'didi', 'sprite', 'we-akram',
+      'iwd', 'skydive', 'khufu', 'experience-egypt', 'bos-ya-kbeer', 'nmec', 'mcit'];
+    const list = order.map(id => caseById[id]).filter(c => c && c.grp !== 'co' && !c.mega);
+    D.cases.forEach(c => { if (c.grp !== 'co' && !c.mega && !list.includes(c)) list.push(c); });
+    nourFilter = wireFilters($('#nourFilters'), grid, buildGrid(grid, list, 'nour'));
+    initStills();
   }
 
   /* ================= case overlay ================= */
@@ -327,7 +352,7 @@
     $('#caseMeta').textContent = c.meta; $('#caseBlurb').textContent = c.blurb || ''; $('#caseCredit').textContent = c.credit ? 'With ' + c.credit : '';
     viewer.textContent = '';
     c.imgs.forEach((g, i) => {
-      const f = el('figure'); const im = el('img'); im.src = g.src; im.alt = c.title + ', ' + g.cap; im.loading = i < 2 ? 'eager' : 'lazy'; im.decoding = 'async';
+      const f = el('figure', g.h > g.w ? 'is-tall' : null); const im = el('img'); im.src = g.src; im.alt = c.title + ', ' + g.cap; im.loading = i < 2 ? 'eager' : 'lazy'; im.decoding = 'async';
       f.append(im, el('figcaption', null, pad(i + 1) + ' · ' + c.title + ' · ' + g.cap)); viewer.appendChild(f);
     });
     viewer.scrollLeft = 0; vCount();
@@ -453,13 +478,13 @@
   $$('[data-count]').forEach(e => countIO.observe(e));
 
   /* ================= pages (hash views) ================= */
-  const VIEWS = ['home', 'commercials', 'events', 'stills', 'studio', 'contact'];
-  const TITLES = { home: 'Gentlemen Productions', commercials: 'Commercials & films · Gentlemen Productions', events: 'Live events · Gentlemen Productions', stills: 'Stills · Gentlemen Productions', studio: 'Studio · Gentlemen Productions', contact: 'Contact · Gentlemen Productions' };
+  const VIEWS = ['home', 'commercials', 'events', 'nour', 'studio', 'contact'];
+  const TITLES = { home: 'Gentlemen Productions', commercials: 'Commercials & films · Gentlemen Productions', events: 'Live events · Gentlemen Productions', nour: 'Nour Amr’s past work · Gentlemen Productions', studio: 'Studio · Gentlemen Productions', contact: 'Contact · Gentlemen Productions' };
   const viewEls = Object.fromEntries($$('.view').map(v => [v.dataset.view, v]));
-  const INIT = { home: initHome, commercials: initCommercials, events: initEvents, stills: initStills, studio: initStudio };
+  const INIT = { home: initHome, commercials: initCommercials, events: initEvents, nour: initNour, studio: initStudio };
   const inited = {}; const curtain = $('#curtain'); const navLinks = $$('.nav a, .foot-nav a, #mnav a');
   let current = null, switching = false, pendingFilter = null;
-  function viewFromHash() { const h = decodeURIComponent(location.hash.replace(/^#/, '')); if (!h || h === 'home' || h === 'top') return 'home'; if (h === 'work') return 'commercials'; return VIEWS.includes(h) ? h : null; }
+  function viewFromHash() { const h = decodeURIComponent(location.hash.replace(/^#/, '')); if (!h || h === 'home' || h === 'top') return 'home'; if (h === 'work') return 'commercials'; if (h === 'stills') return 'nour'; return VIEWS.includes(h) ? h : null; }
   function swap(name, focus) {
     Object.entries(viewEls).forEach(([k, v]) => { v.hidden = k !== name; });
     current = name; document.title = TITLES[name];
@@ -498,7 +523,7 @@
     head.classList.toggle('solid', y > 40); lastY = y;
     let th = 'dark'; for (const s of toned) { const r = s.getBoundingClientRect(); if (r.height && r.top <= 40 && r.bottom > 40) { th = s.dataset.tone; break; } }
     head.classList.toggle('on-light', th === 'light');
-    if (current === 'events') megaScroll();
+    megaScroll();
     if (current === 'home' && !RM) { const r = mani.getBoundingClientRect(); const pr = clamp((innerHeight * .85 - r.top) / (r.height + innerHeight * .35), 0, 1); const lit = Math.round(pr * maniWords.length); maniWords.forEach((w, i) => w.classList.toggle('lit', i < lit)); }
     if (current === 'studio') {
       const r = nextSec.getBoundingClientRect(); const pr = clamp((innerHeight - r.top) / (innerHeight + r.height), 0, 1);

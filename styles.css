@@ -406,6 +406,7 @@ em{font-style:italic;font-variation-settings:"SOFT" 100,"WONK" 1}
 .viewer-scroll::-webkit-scrollbar{display:none}
 .viewer-scroll figure{flex:0 0 100%;margin:0;scroll-snap-align:start}
 .viewer-scroll img{width:100%;height:min(68vh,62vw);object-fit:contain;background:#0d0c0b}
+.viewer-scroll figure.is-tall img{height:min(78vh,125vw)}
 .viewer-scroll figcaption{margin-top:10px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
 .viewer-ctrl{display:flex;align-items:center;gap:14px;margin-top:16px}
 .viewer-ctrl .arrow{margin:0}
