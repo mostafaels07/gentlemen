@@ -805,3 +805,8 @@ em{font-variation-settings:normal}
 .cta .send:hover{background:var(--terra);color:var(--ivory)}
 .fband{position:relative;isolation:isolate;height:clamp(72px,10vw,132px);background:#1E1E1E}
 .fband.tex::before{background:rgba(255,255,255,.05)}
+/* v4f: the name is now Gentlemen Productions & Co.; the logo's second line reads PRODUCTIONS & CO.
+   (his traced letters + C, O copied from his own; & and . in Poppins SemiBold, the logo's typeface) */
+.prod{aspect-ratio:3357/148;-webkit-mask-image:url(assets/productions-co.svg);mask-image:url(assets/productions-co.svg)}
+.loader-prod{width:min(52vw,433px)}
+.foot-prod{width:min(58vw,722px)}
