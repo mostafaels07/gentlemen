@@ -473,7 +473,7 @@
   const countIO = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; countIO.unobserve(e.target);
     const to = +e.target.dataset.count; const t0 = performance.now(); const d = RM ? 1 : 1700;
-    (function step(now) { const f = clamp((now - t0) / d, 0, 1); e.target.textContent = Math.round(to * (1 - Math.pow(1 - f, 3))).toLocaleString('en-US'); if (f < 1) requestAnimationFrame(step); })(t0);
+    (function step(now) { const f = clamp((now - t0) / d, 0, 1); e.target.textContent = Math.round(to * (1 - Math.pow(1 - f, 3))).toLocaleString('en-US') + (f >= 1 ? (e.target.dataset.suffix || '') : ''); if (f < 1) requestAnimationFrame(step); })(t0);
   }), { threshold: .5 });
   $$('[data-count]').forEach(e => countIO.observe(e));
 
