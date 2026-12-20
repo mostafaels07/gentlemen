@@ -799,5 +799,9 @@ em{font-variation-settings:normal}
 /* v4c: footer logo sits centred in its band, on plain black (no texture behind the logo) */
 .foot-word{padding:clamp(64px,9vw,120px) 0}
 .foot-word span.foot-lock{transform-origin:50% 50%}
-/* v4d: the "Got a brief?" band is a lighter graphite with the G texture, set apart from the plain black footer */
-.cta{background:#272727}
+/* v4e: "Got a brief?" on bone; G-texture bands above and below the plain black footer card */
+.cta{background:var(--cream);color:var(--ink)}
+.cta .send{background:var(--ink);color:var(--ivory)}
+.cta .send:hover{background:var(--terra);color:var(--ivory)}
+.fband{position:relative;isolation:isolate;height:clamp(72px,10vw,132px);background:#1E1E1E}
+.fband.tex::before{background:rgba(255,255,255,.05)}
