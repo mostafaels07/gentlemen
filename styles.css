@@ -796,3 +796,8 @@ em{font-variation-settings:normal}
 /* v4b: optical centring. The script's heavy G pulls its weight left, so centred
    wordmarks are nudged right by 3% of their width to sit visually centred. */
 .foot-wm,.loader-wm,.curtain-wm{transform:translateX(3%)}
+/* v4c: footer logo sits centred in its band, on plain black (no texture behind the logo) */
+.foot-word{padding:clamp(64px,9vw,120px) 0}
+.foot-word span.foot-lock{transform-origin:50% 50%}
+/* v4d: the "Got a brief?" band is a lighter graphite with the G texture, set apart from the plain black footer */
+.cta{background:#272727}
