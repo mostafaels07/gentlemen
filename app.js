@@ -7,7 +7,7 @@
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const CAT = { ad: 'Commercial', event: 'Live event', film: 'Film', place: 'Location' };
-  const WHEEL = 'assets/wheel.svg';
+  
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const pad = (n, l = 2) => String(n).padStart(l, '0');
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -299,7 +299,7 @@
       const r = el('div'); r.appendChild(el('p', 'p-meta mono', c.meta)); if (c.blurb) r.appendChild(el('p', 'p-blurb', c.blurb));
       if (c.role) r.appendChild(el('p', 'p-credit mono c-role', c.role));
       if (c.credit) r.appendChild(el('p', 'p-credit mono', 'With ' + c.credit));
-      const b = el('button', 'open-btn'); b.type = 'button'; b.dataset.case = c.id; b.dataset.cursor = 'Open'; b.append('Open the case (' + c.imgs.length + ' frames)'); const w = el('img'); w.src = WHEEL; w.alt = ''; b.appendChild(w); r.appendChild(b);
+      const b = el('button', 'open-btn'); b.type = 'button'; b.dataset.case = c.id; b.dataset.cursor = 'Open'; b.append('Open the case (' + c.imgs.length + ' frames)'); const w = el('span', 'arr', '→'); w.setAttribute('aria-hidden', 'true'); b.appendChild(w); r.appendChild(b);
       copy.append(l, r); a.appendChild(copy); track.appendChild(a);
     });
     megas.push({ sec, track, list, view, panels: $$('.panel', track), on: false });

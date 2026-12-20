@@ -6,42 +6,35 @@
 <title>Gentlemen Productions</title>
 <meta name="claude:search" content="Gentlemen Productions website: Cairo agency for commercials, live events and film, with selected work, case studies, a captioned archive of 177 shoots and the partners' bios">
 <meta name="description" content="Gentlemen Productions, Cairo. Commercials, live events and film.">
-<meta name="theme-color" content="#1C1A17">
+<meta name="theme-color" content="#111111">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=JetBrains+Mono:wght@400;500&family=Lalezar&display=swap" rel="stylesheet">
-<link rel="icon" href="assets/wheel.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=666e6c7">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Alexandria:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="styles.css?v=v4a">
 </head>
 <body class="is-loading">
 
 <!-- ============ LOADER (first visit only) ============ -->
-<div class="loader" id="loader" aria-hidden="true">
-  <div class="band band--top"></div>
+<div class="loader tex" id="loader" aria-hidden="true">
   <div class="loader-mid">
-    <img class="loader-wheel" src="assets/wheel.svg" alt="">
-    <div class="loader-word">
-      <span class="lw-en">Gentlemen</span>
-      <span class="lw-ar" lang="ar" dir="rtl">چنتلمِن</span>
-    </div>
-    <div class="loader-meta mono"><span>Productions · Cairo</span><span id="loadCount">000</span></div>
+    <span class="wm loader-wm"></span>
+    <span class="prod loader-prod"></span>
+    <div class="loader-meta mono"><span>Cairo</span><span id="loadCount">000</span></div>
   </div>
-  <div class="band band--bottom"></div>
 </div>
 
 <!-- page-change curtain -->
-<div class="curtain" id="curtain" aria-hidden="true"><div class="band"></div><img src="assets/wheel.svg" alt=""><div class="band band--rev"></div></div>
+<div class="curtain tex" id="curtain" aria-hidden="true"><span class="wm curtain-wm"></span></div>
 
 <div class="cursor" aria-hidden="true"><span class="cursor-dot"></span><span class="cursor-ring"><span class="cursor-label"></span></span></div>
 
 <!-- ============ HEADER ============ -->
 <header class="site-head" id="head">
-  <a class="brand" href="#home" aria-label="Gentlemen Productions, home">
-    <img src="assets/wheel.svg" alt="" class="brand-wheel">
-    <span class="brand-word">Gentlemen</span>
-    <span class="brand-ar" lang="ar" dir="rtl">چنتلمِن</span>
-  </a>
+  <a class="brand" href="#home" aria-label="Gentlemen Productions, home"><span class="wm brand-wm"></span></a>
   <nav class="nav" aria-label="Main">
     <a href="#commercials" data-cursor="Go">Commercials</a>
     <a href="#events" data-cursor="Go">Live events</a>
@@ -52,8 +45,7 @@
   <div class="head-hud mono"><span class="rec"><i></i>REC</span><span>CAIRO <b id="clock">--:--:--</b></span></div>
   <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mnav"><span></span><span></span><em class="sr">Menu</em></button>
 </header>
-<div class="mnav" id="mnav" hidden>
-  <div class="band"></div>
+<div class="mnav tex" id="mnav" hidden>
   <nav aria-label="Mobile">
     <a href="#home">Home</a><a href="#commercials">Commercials</a><a href="#events">Live events</a><a href="#nour">Nour’s work</a><a href="#studio">Studio</a><a href="#contact">Contact</a>
   </nav>
@@ -101,7 +93,6 @@
   </div>
 </section>
 
-<div class="band band--roll" aria-hidden="true"></div>
 
 <!-- INTRO -->
 <section class="intro" data-tone="light">
@@ -182,10 +173,10 @@
 </section>
 
 <!-- CTA -->
-<section class="cta" data-tone="teal">
+<section class="cta tex" data-tone="dark">
   <div class="wrap cta-in">
     <h2 class="h2" data-split>Got a brief? <em>Let’s make it.</em></h2>
-    <a class="send" href="#contact" data-cursor="Go"><span>Start a project</span><img src="assets/wheel.svg" alt=""></a>
+    <a class="send" href="#contact" data-cursor="Go"><span>Start a project</span><span class="arr" aria-hidden="true">→</span></a>
   </div>
 </section>
 </div>
@@ -412,7 +403,7 @@
     </div>
   </section>
 
-  <section class="names" data-tone="teal" aria-label="Who our team has worked with">
+  <section class="names tex" data-tone="dark" aria-label="Who our team has worked with">
     <p class="label mono wrap">Brands, agencies and production houses our team has worked with</p>
     <div class="marquee marquee--names" id="mqClients"></div>
     <div class="marquee marquee--names marquee--rev" id="mqAgencies"></div>
@@ -454,7 +445,7 @@
         </fieldset>
         <label>Email<input name="email" type="email" required autocomplete="email"></label>
         <label>The brief, in a few lines<textarea name="msg" rows="4"></textarea></label>
-        <button class="send" type="submit" data-cursor="Send"><span>Send the brief</span><img src="assets/wheel.svg" alt=""></button>
+        <button class="send" type="submit" data-cursor="Send"><span>Send the brief</span><span class="arr" aria-hidden="true">→</span></button>
         <p class="f-note mono" id="briefNote" role="status"></p>
       </form>
     </div>
@@ -464,15 +455,13 @@
 </main>
 
 <!-- ============ FOOTER ============ -->
-<footer class="foot" data-tone="dark">
-  <div class="band band--roll"></div>
-  <div class="foot-word" aria-hidden="true"><span>Gentlemen</span></div>
+<footer class="foot tex" data-tone="dark">
+  <div class="foot-word" aria-hidden="true"><span class="foot-lock"><i class="wm foot-wm"></i><i class="prod foot-prod"></i></span></div>
   <div class="wrap foot-row">
     <p class="foot-ar" lang="ar" dir="rtl">چنتلمِن للإنتاج</p>
     <nav class="foot-nav mono" aria-label="Footer"><a href="#home">Home</a><a href="#commercials">Commercials</a><a href="#events">Live events</a><a href="#nour">Nour’s work</a><a href="#studio">Studio</a><a href="#contact">Contact</a></nav>
     <p class="mono foot-fine">Work shown is credited per project. Rights remain with their owners.</p>
   </div>
-  <div class="band band--roll band--rev"></div>
 </footer>
 
 <!-- ============ CASE OVERLAY ============ -->
@@ -511,7 +500,7 @@
   <div class="lb-actions"><button class="chip" id="lbCase" type="button" hidden>Open the case</button><button class="chip" id="lbClose" type="button">Close ✕</button></div>
 </div>
 
-<script src="data.js?v=666e6c7"></script>
-<script src="app.js?v=666e6c7"></script>
+<script src="data.js?v=v4a"></script>
+<script src="app.js?v=v4a"></script>
 </body>
 </html>
