@@ -643,8 +643,8 @@ em{font-variation-settings:normal}
 /* ---- texture: the G badge, a shade lighter than the black ---- */
 .tex{isolation:isolate}
 .cta.tex,.names.tex,.foot.tex{position:relative}
-.tex::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(255,255,255,.03);
-  -webkit-mask:url(assets/monogram-tile.svg) 0 0/180px 180px repeat;mask:url(assets/monogram-tile.svg) 0 0/180px 180px repeat}
+.tex::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(255,255,255,.035);
+  -webkit-mask:url(assets/tex-g.svg) 0 0/28px 28px repeat;mask:url(assets/tex-g.svg) 0 0/28px 28px repeat}
 .band{display:none}
 
 /* ---- loader ---- */
@@ -792,3 +792,7 @@ em{font-variation-settings:normal}
 [data-tone=dark] .c-role,.panel .c-role,.case .c-role,.case-role{color:var(--ochre)}
 .bio-leads li{border-radius:1px!important}
 .copy{border-radius:1px;letter-spacing:.2em}
+
+/* v4b: optical centring. The script's heavy G pulls its weight left, so centred
+   wordmarks are nudged right by 3% of their width to sit visually centred. */
+.foot-wm,.loader-wm,.curtain-wm{transform:translateX(3%)}
