@@ -347,7 +347,7 @@
   function openCase(id) {
     const c = caseById[id]; if (!c) return;
     lastFocus = document.activeElement;
-    $('#caseKind').textContent = CAT[c.cat] + ' · ' + c.kind; $('#caseTitle').textContent = c.title; $('#caseAr').textContent = c.ar || '';
+    $('#caseKind').textContent = [CAT[c.cat]].concat(c.kind.split(' · ')).filter((t, i, a) => a.findIndex(u => u.toLowerCase() === t.toLowerCase()) === i).join(' · '); $('#caseTitle').textContent = c.title; $('#caseAr').textContent = c.ar || '';
     $('#caseRole').textContent = c.role || '';
     $('#caseMeta').textContent = c.meta; $('#caseBlurb').textContent = c.blurb || ''; $('#caseCredit').textContent = c.credit ? 'With ' + c.credit : '';
     viewer.textContent = '';
