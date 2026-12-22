@@ -108,21 +108,22 @@
       function size() {
         if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
         const c = v.c && Math.abs(av - 16 / 9) < .03 ? v.c : av;
-        const W = Math.max(sw, sh * c);
+        const soft = v.pz && sw / sh < 1;
+        const W = Math.max(sw, sh * c * (soft ? v.pz : 1));
+        ifr.classList.toggle('fade', !!soft);
         ifr.style.width = Math.ceil(W) + 'px'; ifr.style.height = Math.ceil(W / av) + 'px';
       }
       const show = () => { if (want) ifr.classList.add('on'); };
       function make() {
         ifr = el('iframe', 'vm'); ifr.title = s.f.getAttribute('aria-label') || ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
         ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
-        ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1`;
+        ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1` + (v.t ? `#t=${v.t}s` : '');
         s.f.appendChild(ifr); size();
         if (VMDEBUG) ifr.classList.add('on');
         vimeoLib().then(V => {
           pl = new V.Player(ifr);
           pl.on('timeupdate', d => { if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; } if (d.seconds > .05) show(); });
           pl.on('play', show); pl.on('playing', show);
-          if (v.t) pl.setCurrentTime(v.t).catch(() => {});
           Promise.all([pl.getVideoWidth(), pl.getVideoHeight()]).then(([w, h]) => { if (w && h) { av = w / h; size(); } }).catch(() => {});
           (want ? pl.play() : pl.pause()).catch(() => {});
         }).catch(() => {});
@@ -136,7 +137,7 @@
         // watchdog: if the film on screen stops moving for 1.5 s, ask it to play again; if that
         // doesn't help, step it forward a fraction of a second (gets a stuck stream going again)
         tick(dt) {
-          if (!want || !pl) return; stall += dt; if (stall < 1500) return; stall = 0; nudges++;
+          if (!want || !pl || last < 0) return; stall += dt; if (stall < 1500) return; stall = 0; nudges++;
           pl.getPaused().then(p => {
             if (p || nudges < 2) return pl.play();
             return pl.getCurrentTime().then(t => pl.setCurrentTime(t + .25)).then(() => pl.play());
