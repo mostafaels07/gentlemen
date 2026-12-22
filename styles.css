@@ -821,3 +821,7 @@ em{font-variation-settings:normal}
 .crew-g b{font-family:var(--display);font-weight:500;font-size:clamp(28px,2.3vw,36px);line-height:1.05;letter-spacing:-.005em}
 .crew-g span{font-family:var(--sans);font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.7;line-height:1.5}
 .team + .approach{border-top:1px solid rgba(17,17,17,.08)}
+
+/* v4h (22 Dec): G texture more subtle, closer to the colour it sits on */
+.tex::before{background:rgba(255,255,255,.022)}
+.fband.tex::before{background:rgba(255,255,255,.03)}
