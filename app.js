@@ -93,38 +93,43 @@
     }
 
     // ---- Vimeo's own player, embedded in a hero slide (background mode: muted, looping, no controls).
-    // It sits over the still and fades in only once the film is actually playing, so a slow or blocked
-    // player never shows a black box. Sized like object-fit: cover; v.c trims burnt-in letterbox bars.
+    // It sits over the still and fades in once Vimeo's player API reports the film playing, so a slow or
+    // blocked player never shows a black box. Sized like object-fit: cover; v.c trims burnt-in letterbox bars.
+    // Add ?vmdebug=1 to the address to show the player at once (to see what Vimeo itself displays).
+    const VMDEBUG = /[?&]vmdebug/.test(location.search);
+    let vmLib = null;
+    function vimeoLib() {
+      if (window.Vimeo && window.Vimeo.Player) return Promise.resolve(window.Vimeo);
+      if (!vmLib) vmLib = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://player.vimeo.com/api/player.js'; sc.async = true; sc.onload = () => ok(window.Vimeo); sc.onerror = no; document.head.appendChild(sc); });
+      return vmLib;
+    }
     function Vim(s, v) {
-      let ifr = null, ready = false, want = false, av = 16 / 9, vw = 0, vh = 0;
-      const ORIGIN = 'https://player.vimeo.com';
+      let ifr = null, pl = null, want = false, av = 16 / 9;
       function size() {
         if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
         const c = v.c && Math.abs(av - 16 / 9) < .03 ? v.c : av;
         const W = Math.max(sw, sh * c);
         ifr.style.width = Math.ceil(W) + 'px'; ifr.style.height = Math.ceil(W / av) + 'px';
       }
-      function post(m, val) { if (ifr && ready) ifr.contentWindow.postMessage(JSON.stringify(val === undefined ? { method: m } : { method: m, value: val }), ORIGIN); }
+      const show = () => { if (want) ifr.classList.add('on'); };
       function make() {
-        ifr = el('iframe', 'vm'); ifr.title = H[slides.indexOf(s)] ? H[slides.indexOf(s)].title : ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+        ifr = el('iframe', 'vm'); ifr.title = s.f.getAttribute('aria-label') || ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
         ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
-        ifr.src = `${ORIGIN}/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1`;
+        ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1`;
         s.f.appendChild(ifr); size();
+        if (VMDEBUG) ifr.classList.add('on');
+        vimeoLib().then(V => {
+          pl = new V.Player(ifr);
+          pl.on('timeupdate', d => { if (d && d.seconds > .05) show(); });
+          pl.on('play', show); pl.on('playing', show);
+          Promise.all([pl.getVideoWidth(), pl.getVideoHeight()]).then(([w, h]) => { if (w && h) { av = w / h; size(); } }).catch(() => {});
+          (want ? pl.play() : pl.pause()).catch(() => {});
+        }).catch(() => {});
       }
-      addEventListener('message', e => {
-        if (!ifr || e.origin !== ORIGIN || e.source !== ifr.contentWindow) return;
-        let d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
-        if (!d) return;
-        if (d.event === 'ready') { ready = true; post('addEventListener', 'timeupdate'); post('getVideoWidth'); post('getVideoHeight'); post(want ? 'play' : 'pause'); }
-        else if (d.method === 'getVideoWidth' || d.method === 'getVideoHeight') {
-          if (d.method === 'getVideoWidth') vw = +d.value; else vh = +d.value;
-          if (vw && vh) { av = vw / vh; size(); }
-        } else if (d.event === 'timeupdate' && d.data && d.data.seconds > .05 && want) ifr.classList.add('on');
-      });
       addEventListener('resize', size);
       return {
-        start() { if (!ifr) make(); if (!want) { want = true; post('play'); } },
-        pause() { if (want) { want = false; post('pause'); } },
+        start() { if (!ifr) make(); if (!want) { want = true; if (pl) pl.play().catch(() => {}); } },
+        pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
         rewind() {}, tick() {}
       };
     }
