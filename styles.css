@@ -825,3 +825,14 @@ em{font-variation-settings:normal}
 /* v4h (22 Dec): G texture more subtle, closer to the colour it sits on */
 .tex::before{background:rgba(255,255,255,.022)}
 .fband.tex::before{background:rgba(255,255,255,.03)}
+
+/* v5 (22 Dec): moving hero. Film frames sit over the still and show only once decoded */
+.slide img.mo{visibility:hidden}
+.slide img.mo.on{visibility:visible}
+.slide.has-mo.kb img{animation:none}
+
+/* v5: link to the film on Vimeo, inside a case */
+.case-watch{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:6px 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:inherit;text-decoration:none;border-bottom:1px solid currentColor}
+.case-watch[hidden]{display:none}
+.case-watch:hover{color:var(--brass)}
+.rl{display:block}

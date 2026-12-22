@@ -49,6 +49,49 @@
     const ring = $('#ring'), playBtn = $('#playBtn'), idxList = $('#reelIndex');
     $('#cntN').textContent = pad(n);
 
+    // ---- motion: sharp film frames shown over the still. A frame is shown only once it has fully
+    // loaded and decoded, so quality never drops. Frames load coarse-to-fine (0, n/2, n/4, 3n/4 ...),
+    // so on a slow line the motion spans the whole shot, just choppier; offline it loops what it has.
+    const MOSET = matchMedia(PORTRAIT).matches ? 'p' : (Math.max(innerWidth, 1) * (devicePixelRatio || 1) > 2000 ? 'w' : 'l');
+    function coarse(n) {
+      const o = [], seen = new Uint8Array(n);
+      for (let st = 1 << Math.ceil(Math.log2(Math.max(2, n))); st >= 1; st >>= 1) for (let i = 0; i < n; i += st) if (!seen[i]) { seen[i] = 1; o.push(i); }
+      return o;
+    }
+    function Motion(s, m) {
+      const set = MOSET === 'w' && !m.w ? 'l' : MOSET;
+      const url = i => `img/mo/${m.k}/${set}/${String(i).padStart(3, '0')}.webp`;
+      const n = m.n, fps = m.fps || 5, got = new Array(n).fill(null), tries = new Uint8Array(n);
+      const order = coarse(n).filter(i => !(m.s0 && i === 0)); if (m.s0) got[0] = 'still';
+      const A = el('img', 'mo'), B = el('img', 'mo');
+      [A, B].forEach(x => { x.alt = ''; x.setAttribute('aria-hidden', 'true'); x.decoding = 'async'; x.draggable = false; s.f.appendChild(x); });
+      s.f.classList.add('has-mo');
+      let front = A, back = B, shown = -1, swapping = false, q = 0, inflight = 0, on = false, t = 0;
+      function pump() {
+        while (on && inflight < 2 && q < order.length) {
+          const i = order[q++]; inflight++;
+          fetch(url(i)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+            .then(b => { got[i] = URL.createObjectURL(b); })
+            .catch(() => { if (++tries[i] < 5) setTimeout(() => { order.push(i); pump(); }, 2000 * tries[i]); })
+            .then(() => { inflight--; pump(); });
+        }
+      }
+      function tick(dt) {
+        t += dt;
+        const f = Math.floor(t * fps / 1000) % n; let g = f;
+        while (g >= 0 && !got[g]) g--;
+        if (g < 0) { g = n - 1; while (g > f && !got[g]) g--; }
+        if (!got[g] || g === shown || swapping) return;
+        if (got[g] === 'still') { front.classList.remove('on'); back.classList.remove('on'); shown = g; return; }
+        swapping = true; back.src = got[g]; back.dataset.f = g;
+        (back.decode ? back.decode() : Promise.resolve()).then(() => {
+          back.classList.add('on'); front.classList.remove('on');
+          const x = front; front = back; back = x; shown = g;
+        }).catch(() => {}).then(() => { swapping = false; });
+      }
+      return { start() { if (!on) { on = true; pump(); } }, pause() { on = false; }, rewind() { t = 0; }, tick };
+    }
+
     const slides = H.map((h, i) => {
       const f = el('div', 'slide');
       f.setAttribute('role', 'group'); f.setAttribute('aria-roledescription', 'slide');
@@ -57,7 +100,9 @@
       const pic = el('picture'); const src = el('source'); src.media = PORTRAIT; src.sizes = '100vw';
       const im = el('img'); im.alt = h.alt; im.sizes = '100vw'; im.decoding = 'async'; im.draggable = false;
       pic.append(src, im); f.appendChild(pic); slidesEl.appendChild(f);
-      return { f, im, src, ready: null };
+      const s = { f, im, src, ready: null };
+      if (h.mo && !RM) s.mo = Motion(s, h.mo);
+      return s;
     });
     function load(i) {
       const s = slides[i]; if (s.ready) return s.ready; const k = H[i].k;
@@ -94,7 +139,7 @@
       }
       slides.forEach((s, j) => s.f.setAttribute('aria-hidden', j === k ? 'false' : 'true'));
     }
-    function kb(s) { if (RM) return; s.f.classList.remove('kb'); void s.f.offsetWidth; s.f.classList.add('kb'); }
+    function kb(s) { if (s.mo) s.mo.rewind(); if (RM) return; s.f.classList.remove('kb'); void s.f.offsetWidth; s.f.classList.add('kb'); }
     function render(from, to, p, dir) {
       const A = slides[from].f, B = slides[to].f;
       B.classList.add('is-in'); B.style.zIndex = 2; A.style.zIndex = 1;
@@ -148,7 +193,8 @@
       playing = true; elapsed = 0; heroEl.classList.remove('paused'); slidesEl.setAttribute('aria-live', 'off');
       playBtn.setAttribute('aria-label', 'Pause the showreel'); playBtn.dataset.cursor = 'Pause';
     }
-    playBtn.addEventListener('click', () => (playing ? stop() : play()));
+    let held = false;
+    playBtn.addEventListener('click', () => { if (playing) { stop(); held = true; } else { play(); held = false; } });
     $('#prevBtn').addEventListener('click', () => prev({ user: true }));
     $('#nextBtn').addEventListener('click', () => next({ user: true }));
     $('#openBtn').addEventListener('click', () => openCase(H[idx].case));
@@ -169,6 +215,10 @@
         elapsed += dt; if (elapsed >= SLIDE_MS) { elapsed = 0; next(); }
       }
       ring.style.strokeDashoffset = (C * (1 - clamp(elapsed / SLIDE_MS, 0, 1))).toFixed(2);
+      const moOK = !held && visible && !document.hidden && !body.classList.contains('is-loading');
+      for (const s of slides) if (s.mo) {
+        if (moOK && (s.f.classList.contains('is-cur') || s.f.classList.contains('is-in'))) { s.mo.start(); s.mo.tick(dt); } else s.mo.pause();
+      }
       requestAnimationFrame(loop);
     })(last);
 
@@ -235,16 +285,17 @@
   }
 
   /* ================= shared case grid ================= */
+  function roleFill(p, role) { p.textContent = ''; (role || '').split(' · ').forEach(t => p.appendChild(el('span', 'rl', t))); return p; }
   function buildGrid(grid, list, hrefView) {
     list.forEach((c, i) => {
       const a = el('a', 'card'); a.href = '#' + hrefView; a.dataset.case = c.id; a.dataset.cat = c.cat; a.dataset.cursor = 'Open';
       a.setAttribute('aria-label', c.title + ', ' + CAT[c.cat] + (c.role ? '. ' + c.role : '') + '. Open the case');
       const m = el('div', 'card-media');
       c.imgs.slice(0, 4).forEach((g, k) => { const im = el('img', k ? 'flip' : ''); im.alt = k ? '' : c.title + ', ' + g.cap; if (k) im.dataset.src = g.src; else { im.src = g.src; im.loading = 'lazy'; im.decoding = 'async'; } m.appendChild(im); });
-      m.appendChild(el('span', 'card-tag mono', CAT[c.cat])); m.appendChild(el('span', 'card-rec mono', '● ' + c.imgs.length + ' frames'));
+      m.appendChild(el('span', 'card-tag mono', CAT[c.cat])); m.appendChild(el('span', 'card-rec mono', '● ' + c.imgs.length + (c.imgs.length === 1 ? ' frame' : ' frames')));
       const bd = el('div', 'card-body'); const tx = el('div'); tx.appendChild(el('h3', null, c.title));
       tx.appendChild(el('p', 'c-kind mono', c.kind + (c.meta && c.meta !== c.kind && !/^Commercial$/.test(c.meta) ? ' · ' + c.meta : '')));
-      if (c.role) tx.appendChild(el('p', 'c-kind mono c-role' + (c.ours ? ' is-ours' : ''), c.role));
+      if (c.role) tx.appendChild(roleFill(el('p', 'c-kind mono c-role' + (c.ours ? ' is-ours' : '')), c.role));
       if (c.credit && !c.ours) tx.appendChild(el('p', 'c-kind mono c-with', 'With ' + c.credit));
       bd.append(tx, el('span', 'c-n mono', pad(i + 1))); a.append(m, bd); grid.appendChild(a);
       let timer = null, k = 0; const flips = () => $$('img.flip', m);
@@ -274,7 +325,7 @@
   let adFilter = null;
   function initCommercials() {
     const grid = $('#adGrid');
-    const order = ['finish-bosch', 'district-5', 'barns', 'il-monte-galala', 'nadec', 'asar', 'majhool', 'mazloum'];
+    const order = ['finish-bosch', 'district-5', 'barns', 'il-monte-galala', 'nadec', 'asar', 'majhool', 'finish-hygiene', 'strepsils', 'midar', 'diesel-pablo', 'ghaba', 'mazloum'];
     const list = order.map(id => caseById[id]).filter(c => c && c.grp === 'co' && c.cat !== 'event');
     D.cases.forEach(c => { if (c.grp === 'co' && c.cat !== 'event' && !list.includes(c)) list.push(c); });
     adFilter = wireFilters($('#adFilters'), grid, buildGrid(grid, list, 'commercials'));
@@ -297,9 +348,9 @@
       const l = el('div'); l.appendChild(el('p', 'panel-n', pad(i + 1) + ' / ' + pad(list.length) + ' · ' + c.kind)); l.appendChild(el('h3', null, c.title));
       if (c.ar) { const ar = el('p', 'p-ar', c.ar); ar.lang = 'ar'; ar.dir = 'rtl'; l.appendChild(ar); }
       const r = el('div'); r.appendChild(el('p', 'p-meta mono', c.meta)); if (c.blurb) r.appendChild(el('p', 'p-blurb', c.blurb));
-      if (c.role) r.appendChild(el('p', 'p-credit mono c-role', c.role));
+      if (c.role) r.appendChild(roleFill(el('p', 'p-credit mono c-role'), c.role));
       if (c.credit) r.appendChild(el('p', 'p-credit mono', 'With ' + c.credit));
-      const b = el('button', 'open-btn'); b.type = 'button'; b.dataset.case = c.id; b.dataset.cursor = 'Open'; b.append('Open the case (' + c.imgs.length + ' frames)'); const w = el('span', 'arr', '→'); w.setAttribute('aria-hidden', 'true'); b.appendChild(w); r.appendChild(b);
+      const b = el('button', 'open-btn'); b.type = 'button'; b.dataset.case = c.id; b.dataset.cursor = 'Open'; b.append('Open the case (' + c.imgs.length + (c.imgs.length === 1 ? ' frame)' : ' frames)')); const w = el('span', 'arr', '→'); w.setAttribute('aria-hidden', 'true'); b.appendChild(w); r.appendChild(b);
       copy.append(l, r); a.appendChild(copy); track.appendChild(a);
     });
     megas.push({ sec, track, list, view, panels: $$('.panel', track), on: false });
@@ -348,8 +399,9 @@
     const c = caseById[id]; if (!c) return;
     lastFocus = document.activeElement;
     $('#caseKind').textContent = [CAT[c.cat]].concat(c.kind.split(' · ')).filter((t, i, a) => a.findIndex(u => u.toLowerCase() === t.toLowerCase()) === i).join(' · '); $('#caseTitle').textContent = c.title; $('#caseAr').textContent = c.ar || '';
-    $('#caseRole').textContent = c.role || '';
+    roleFill($('#caseRole'), c.role);
     $('#caseMeta').textContent = c.meta; $('#caseBlurb').textContent = c.blurb || ''; $('#caseCredit').textContent = c.credit ? 'With ' + c.credit : '';
+    const cw = $('#caseWatch'); if (c.vimeo) { cw.href = c.vimeo; cw.hidden = false; } else { cw.hidden = true; cw.removeAttribute('href'); }
     viewer.textContent = '';
     c.imgs.forEach((g, i) => {
       const f = el('figure', g.h > g.w ? 'is-tall' : null); const im = el('img'); im.src = g.src; im.alt = c.title + ', ' + g.cap; im.loading = i < 2 ? 'eager' : 'lazy'; im.decoding = 'async';
@@ -566,7 +618,7 @@
   $$('a', mnav).forEach(a => a.addEventListener('click', () => toggleMenu(false)));
 
   /* ================= contact ================= */
-  const MAIL = 'info@gentlemanproductions.co';
+  const MAIL = 'info@gentlemenproductions.co';
   $('#copyMail').addEventListener('click', async e => {
     const b = e.currentTarget; let ok = false;
     try { await navigator.clipboard.writeText(MAIL); ok = true; } catch (err) {
