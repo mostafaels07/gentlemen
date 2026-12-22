@@ -45,7 +45,7 @@
     const H = D.hero, n = H.length;
     const heroEl = $('#hero'), stage = $('#stage'), slidesEl = $('#slides');
     const PORTRAIT = '(orientation: portrait) and (max-width: 900px)';
-    const SLIDE_MS = 7000, DUR = 1250, C = 131.95;
+    const SLIDE_MS = 8750, DUR = 1250, C = 131.95;
     const ring = $('#ring'), playBtn = $('#playBtn'), idxList = $('#reelIndex');
     $('#cntN').textContent = pad(n);
 
@@ -104,7 +104,7 @@
       return vmLib;
     }
     function Vim(s, v) {
-      let ifr = null, pl = null, want = false, av = 16 / 9;
+      let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0;
       function size() {
         if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
         const c = v.c && Math.abs(av - 16 / 9) < .03 ? v.c : av;
@@ -120,7 +120,7 @@
         if (VMDEBUG) ifr.classList.add('on');
         vimeoLib().then(V => {
           pl = new V.Player(ifr);
-          pl.on('timeupdate', d => { if (d && d.seconds > .05) show(); });
+          pl.on('timeupdate', d => { if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; } if (d.seconds > .05) show(); });
           pl.on('play', show); pl.on('playing', show);
           if (v.t) pl.setCurrentTime(v.t).catch(() => {});
           Promise.all([pl.getVideoWidth(), pl.getVideoHeight()]).then(([w, h]) => { if (w && h) { av = w / h; size(); } }).catch(() => {});
@@ -129,10 +129,19 @@
       }
       addEventListener('resize', size);
       return {
-        start() { if (!ifr) make(); if (!want) { want = true; if (pl) pl.play().catch(() => {}); } },
+        start() { if (!ifr) make(); if (!want) { want = true; stall = 0; if (pl) pl.play().catch(() => {}); } },
         pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
         warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')),
-        rewind() {}, tick() {}
+        rewind() {},
+        // watchdog: if the film on screen stops moving for 1.5 s, ask it to play again; if that
+        // doesn't help, step it forward a fraction of a second (gets a stuck stream going again)
+        tick(dt) {
+          if (!want || !pl) return; stall += dt; if (stall < 1500) return; stall = 0; nudges++;
+          pl.getPaused().then(p => {
+            if (p || nudges < 2) return pl.play();
+            return pl.getCurrentTime().then(t => pl.setCurrentTime(t + .25)).then(() => pl.play());
+          }).catch(() => {});
+        }
       };
     }
 
