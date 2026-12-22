@@ -89,7 +89,7 @@
           const x = front; front = back; back = x; shown = g;
         }).catch(() => {}).then(() => { swapping = false; });
       }
-      return { start() { if (!on) { on = true; pump(); } }, pause() { on = false; }, rewind() { t = 0; }, tick };
+      return { start() { if (!on) { on = true; pump(); } }, pause() { on = false; }, warm() {}, live: () => shown >= 0, rewind() { t = 0; }, tick };
     }
 
     // ---- Vimeo's own player, embedded in a hero slide (background mode: muted, looping, no controls).
@@ -130,6 +130,7 @@
       return {
         start() { if (!ifr) make(); if (!want) { want = true; if (pl) pl.play().catch(() => {}); } },
         pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
+        warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')),
         rewind() {}, tick() {}
       };
     }
@@ -257,10 +258,12 @@
         elapsed += dt; if (elapsed >= SLIDE_MS) { elapsed = 0; next(); }
       }
       ring.style.strokeDashoffset = (C * (1 - clamp(elapsed / SLIDE_MS, 0, 1))).toFixed(2);
-      const moOK = !held && visible && !document.hidden && !body.classList.contains('is-loading');
+      const moOK = !held && visible && !document.hidden;
       for (const s of slides) if (s.mo) {
         if (moOK && (s.f.classList.contains('is-cur') || s.f.classList.contains('is-in'))) { s.mo.start(); s.mo.tick(dt); } else s.mo.pause();
       }
+      const cur = slides[idx], nx = slides[(idx + 1) % n];
+      if (moOK && nx.mo && (!cur.mo || cur.mo.live())) nx.mo.warm();
       requestAnimationFrame(loop);
     })(last);
 
