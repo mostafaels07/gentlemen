@@ -122,6 +122,7 @@
           pl = new V.Player(ifr);
           pl.on('timeupdate', d => { if (d && d.seconds > .05) show(); });
           pl.on('play', show); pl.on('playing', show);
+          if (v.t) pl.setCurrentTime(v.t).catch(() => {});
           Promise.all([pl.getVideoWidth(), pl.getVideoHeight()]).then(([w, h]) => { if (w && h) { av = w / h; size(); } }).catch(() => {});
           (want ? pl.play() : pl.pause()).catch(() => {});
         }).catch(() => {});
