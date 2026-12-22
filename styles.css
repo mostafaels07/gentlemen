@@ -836,3 +836,7 @@ em{font-variation-settings:normal}
 .case-watch[hidden]{display:none}
 .case-watch:hover{color:var(--brass)}
 .rl{display:block}
+
+/* v5b (22 Dec): Vimeo's player in the hero. Covers the slide, fades in once the film is playing */
+.slide iframe.vm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;pointer-events:none;opacity:0;transition:opacity .9s ease;background:transparent}
+.slide iframe.vm.on{opacity:1}

@@ -92,6 +92,43 @@
       return { start() { if (!on) { on = true; pump(); } }, pause() { on = false; }, rewind() { t = 0; }, tick };
     }
 
+    // ---- Vimeo's own player, embedded in a hero slide (background mode: muted, looping, no controls).
+    // It sits over the still and fades in only once the film is actually playing, so a slow or blocked
+    // player never shows a black box. Sized like object-fit: cover; v.c trims burnt-in letterbox bars.
+    function Vim(s, v) {
+      let ifr = null, ready = false, want = false, av = 16 / 9, vw = 0, vh = 0;
+      const ORIGIN = 'https://player.vimeo.com';
+      function size() {
+        if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
+        const c = v.c && Math.abs(av - 16 / 9) < .03 ? v.c : av;
+        const W = Math.max(sw, sh * c);
+        ifr.style.width = Math.ceil(W) + 'px'; ifr.style.height = Math.ceil(W / av) + 'px';
+      }
+      function post(m, val) { if (ifr && ready) ifr.contentWindow.postMessage(JSON.stringify(val === undefined ? { method: m } : { method: m, value: val }), ORIGIN); }
+      function make() {
+        ifr = el('iframe', 'vm'); ifr.title = H[slides.indexOf(s)] ? H[slides.indexOf(s)].title : ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+        ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
+        ifr.src = `${ORIGIN}/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1`;
+        s.f.appendChild(ifr); size();
+      }
+      addEventListener('message', e => {
+        if (!ifr || e.origin !== ORIGIN || e.source !== ifr.contentWindow) return;
+        let d = e.data; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (x) { return; } }
+        if (!d) return;
+        if (d.event === 'ready') { ready = true; post('addEventListener', 'timeupdate'); post('getVideoWidth'); post('getVideoHeight'); post(want ? 'play' : 'pause'); }
+        else if (d.method === 'getVideoWidth' || d.method === 'getVideoHeight') {
+          if (d.method === 'getVideoWidth') vw = +d.value; else vh = +d.value;
+          if (vw && vh) { av = vw / vh; size(); }
+        } else if (d.event === 'timeupdate' && d.data && d.data.seconds > .05 && want) ifr.classList.add('on');
+      });
+      addEventListener('resize', size);
+      return {
+        start() { if (!ifr) make(); if (!want) { want = true; post('play'); } },
+        pause() { if (want) { want = false; post('pause'); } },
+        rewind() {}, tick() {}
+      };
+    }
+
     const slides = H.map((h, i) => {
       const f = el('div', 'slide');
       f.setAttribute('role', 'group'); f.setAttribute('aria-roledescription', 'slide');
@@ -101,7 +138,7 @@
       const im = el('img'); im.alt = h.alt; im.sizes = '100vw'; im.decoding = 'async'; im.draggable = false;
       pic.append(src, im); f.appendChild(pic); slidesEl.appendChild(f);
       const s = { f, im, src, ready: null };
-      if (h.mo && !RM) s.mo = Motion(s, h.mo);
+      if (h.vm && !RM) s.mo = Vim(s, h.vm); else if (h.mo && !RM) s.mo = Motion(s, h.mo);
       return s;
     });
     function load(i) {
