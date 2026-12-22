@@ -586,8 +586,8 @@
   $$('[data-count]').forEach(e => countIO.observe(e));
 
   /* ================= pages (hash views) ================= */
-  const VIEWS = ['home', 'commercials', 'events', 'nour', 'studio', 'contact'];
-  const TITLES = { home: 'Gentlemen Productions & Co.', commercials: 'Commercials & films · Gentlemen Productions & Co.', events: 'Live events · Gentlemen Productions & Co.', nour: 'Nour Amr’s past work · Gentlemen Productions & Co.', studio: 'Studio · Gentlemen Productions & Co.', contact: 'Contact · Gentlemen Productions & Co.' };
+  const VIEWS = ['home', 'commercials', 'events', 'nour', 'services', 'studio', 'contact'];
+  const TITLES = { home: 'Gentlemen Productions & Co.', commercials: 'Commercials & films · Gentlemen Productions & Co.', events: 'Live events · Gentlemen Productions & Co.', nour: 'Nour Amr’s past work · Gentlemen Productions & Co.', services: 'Services · Gentlemen Productions & Co.', studio: 'Studio · Gentlemen Productions & Co.', contact: 'Contact · Gentlemen Productions & Co.' };
   const viewEls = Object.fromEntries($$('.view').map(v => [v.dataset.view, v]));
   const INIT = { home: initHome, commercials: initCommercials, events: initEvents, nour: initNour, studio: initStudio };
   const inited = {}; const curtain = $('#curtain'); const navLinks = $$('.nav a, .foot-nav a, #mnav a');
@@ -686,9 +686,9 @@
     e.preventDefault(); const f = e.currentTarget; const note = $('#briefNote');
     const name = f.name.value.trim(), email = f.email.value.trim();
     if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { note.textContent = 'Please add your name and a working email.'; return; }
-    const type = (f.querySelector('input[name=type]:checked') || {}).value || '';
+    const type = (f.querySelector('input[name=type]:checked') || {}).value || ''; const need = (f.querySelector('input[name=need]:checked') || {}).value || '';
     const subject = 'Brief: ' + type + (f.company.value.trim() ? ' for ' + f.company.value.trim() : '');
-    const bodyTxt = 'Name: ' + name + '\nCompany: ' + f.company.value.trim() + '\nEmail: ' + email + '\nType: ' + type + '\n\n' + f.msg.value.trim();
+    const bodyTxt = 'Name: ' + name + '\nCompany: ' + f.company.value.trim() + '\nEmail: ' + email + '\nType: ' + type + '\nNeed: ' + need + '\n\n' + f.msg.value.trim();
     try { const a = el('a'); a.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); } catch (err) { /* sandboxed */ }
     note.textContent = 'Thank you, ' + name + '. Your email app should open with the brief. If it does not, write to ' + MAIL + '.';
   });
