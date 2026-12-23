@@ -855,3 +855,28 @@ em{font-variation-settings:normal}
 .steps-lede{margin:-6px 0 clamp(28px,4vh,44px)}
 @media (min-width:821px) and (max-width:1240px){.head-hud span:last-child{display:none}.nav{gap:22px}}
 @media (min-width:821px) and (max-width:1060px){.head-hud{display:none}.nav{gap:16px}.nav a{letter-spacing:.06em;font-size:11px}}
+
+/* v6b (23 Dec): full services list */
+.offer{padding:clamp(70px,11vh,140px) 0 clamp(80px,12vh,150px)}
+.offer--page{padding-top:0}
+.offer-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px clamp(20px,2.6vw,44px)}
+.offer-col{border-top:1px solid var(--line);padding-top:22px}
+.offer-n{color:var(--terra)}
+.offer-col h3{font-family:var(--display);font-weight:500;font-size:clamp(32px,2.8vw,46px);line-height:1;margin:12px 0 6px;letter-spacing:-.005em}
+.offer-k{margin:0 0 14px;font-family:var(--display);font-style:italic;font-size:clamp(19px,1.5vw,23px);line-height:1.25;color:var(--terra)}
+.offer-col ul{list-style:none;margin:0;padding:0}
+.offer-col li{padding:11px 0;border-bottom:1px solid var(--line)}
+.offer-col li b{display:block;font-weight:400;font-size:17px;line-height:1.35}
+.offer-col li span{display:block;font-weight:300;font-size:15px;line-height:1.45;opacity:.72;margin-top:3px}
+.offer--home .offer-col li{padding:8px 0}
+@media (max-width:1100px){.offer-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.offer-cols{grid-template-columns:1fr;gap:34px}}
+.svc-ways-t{margin:0 0 clamp(26px,4vh,40px)}
+/* v6b cursor: the custom cursor replaces the pointer; smaller */
+.has-cursor,.has-cursor *{cursor:none!important}
+.has-cursor input:not([type=radio]),.has-cursor textarea,.has-cursor select{cursor:text!important}
+.cursor.off{opacity:0!important}
+.cursor-dot{width:5px;height:5px;margin:-2.5px 0 0 -2.5px}
+.cursor-ring{width:26px;height:26px;margin:-13px 0 0 -13px}
+.cursor.big .cursor-ring{width:62px;height:62px;margin:-31px 0 0 -31px}
+.cursor-label{font-size:9px;letter-spacing:.14em}

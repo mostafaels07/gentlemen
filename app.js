@@ -662,8 +662,8 @@
     const cur = $('.cursor'), dot = $('.cursor-dot'), ring = $('.cursor-ring'), lab = $('.cursor-label');
     let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my;
     addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)'; }, { passive: true });
-    (function loop() { rx += (mx - rx) * .18; ry += (my - ry) * .18; ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0)'; requestAnimationFrame(loop); })();
-    document.addEventListener('mouseover', e => { const t = e.target.closest('[data-cursor]'); cur.classList.toggle('big', !!t); if (t) lab.textContent = t.dataset.cursor; });
+    (function loop() { rx += (mx - rx) * .3; ry += (my - ry) * .3; ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0)'; requestAnimationFrame(loop); })();
+    document.addEventListener('mouseover', e => { const t = e.target.closest('[data-cursor]'); cur.classList.toggle('big', !!t); if (t) lab.textContent = t.dataset.cursor; cur.classList.toggle('off', !!e.target.closest('input:not([type=radio]), textarea, select, iframe')); });
     document.addEventListener('mouseleave', () => cur.style.opacity = '0'); document.addEventListener('mouseenter', () => cur.style.opacity = '1');
   }
 
