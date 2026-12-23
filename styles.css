@@ -880,3 +880,8 @@ em{font-variation-settings:normal}
 .cursor-ring{width:26px;height:26px;margin:-13px 0 0 -13px}
 .cursor.big .cursor-ring{width:62px;height:62px;margin:-31px 0 0 -31px}
 .cursor-label{font-size:9px;letter-spacing:.14em}
+/* v6c (23 Dec): footer as tall as the old one, no line under the logo, G pattern a shade darker */
+.foot-word{padding:clamp(40px,6vw,80px) 0 clamp(8px,1.4vw,20px)}
+.foot-row{border-top:0}
+.tex::before{background:rgba(255,255,255,.016)}
+.fband.tex::before{background:rgba(255,255,255,.022)}
