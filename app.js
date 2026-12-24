@@ -113,7 +113,10 @@
         ifr.classList.toggle('fade', !!soft);
         ifr.style.width = Math.ceil(W) + 'px'; ifr.style.height = Math.ceil(W / av) + 'px';
       }
-      const show = () => { if (want) ifr.classList.add('on'); };
+      // size again whenever the slide's box changes (e.g. the home page was hidden when the player was made,
+      // or the phone restored the tab at another size), so the film never sits at the browser's default 300x150
+      if (window.ResizeObserver) new ResizeObserver(() => size()).observe(s.f);
+      const show = () => { if (want) { size(); ifr.classList.add('on'); } };
       function make() {
         ifr = el('iframe', 'vm'); ifr.title = s.f.getAttribute('aria-label') || ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
         ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
@@ -128,9 +131,10 @@
           (want ? pl.play() : pl.pause()).catch(() => {});
         }).catch(() => {});
       }
-      addEventListener('resize', size);
+      addEventListener('resize', size); addEventListener('pageshow', size);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) size(); });
       return {
-        start() { if (!ifr) make(); if (!want) { want = true; stall = 0; if (pl) pl.play().catch(() => {}); } },
+        start() { if (!ifr) make(); size(); if (!want) { want = true; stall = 0; if (pl) pl.play().catch(() => {}); } },
         pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
         warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')),
         rewind() {},

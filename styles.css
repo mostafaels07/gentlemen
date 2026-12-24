@@ -866,3 +866,6 @@ em{font-variation-settings:normal}
 .fband{background:var(--ink)}
 .fband.tex::before{background:rgba(255,255,255,.016)}
 .names.tex{background:var(--ink)}
+/* v6i: hero film fallback size = cover for 16:9 (JS sets the exact size; this only guards against the 300x150 default) */
+.slide{container-type:size}
+.slide iframe.vm{width:max(100cqw,177.78cqh);height:max(100cqh,56.25cqw)}
