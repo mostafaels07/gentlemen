@@ -479,8 +479,8 @@
   $('#caseClose').addEventListener('click', closeCase);
   document.addEventListener('click', e => { const t = e.target.closest('[data-case]'); if (!t) return; e.preventDefault(); openCase(t.dataset.case); });
 
-  /* ================= stills: on set strip + archive ================= */
-  let lbClose = () => {};
+  /* ================= stills: on set strip ================= */
+  const lbClose = () => false;
   function initStills() {
     const strip = $('#stripScroll');
     D.bts.forEach(b => {
@@ -495,48 +495,6 @@
       addEventListener('pointerup', () => { if (!down) return; down = false; strip.classList.remove('dragging'); });
     })();
 
-    const list = $('#archList'), peek = $('#archPeek'), peekImg = peek.querySelector('img'), peekTxt = peek.querySelector('span');
-    D.archive.forEach((a, i) => {
-      const li = el('li', 'arow'); li.tabIndex = 0; li.setAttribute('role', 'button'); li.dataset.i = i; li.dataset.cat = a.c;
-      li.dataset.q = ' ' + (a.t + ' ' + CAT[a.c] + ' ' + a.s).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ');
-      li.setAttribute('aria-label', a.t + ', ' + CAT[a.c] + ', ' + a.s + '. View frame');
-      const t = el('span', 'a-t'); const th = el('img'); th.dataset.src = a.src; th.alt = ''; t.appendChild(th); t.append(a.t);
-      if (a.case) { const s = el('span', 'star', '◆'); s.title = 'Featured case'; t.appendChild(s); }
-      li.append(el('span', 'a-n', pad(i + 1, 3)), t, el('span', 'a-c', CAT[a.c]), el('span', 'a-s', a.s));
-      list.appendChild(li);
-    });
-    const rows = $$('.arow', list);
-    const thumbIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const im = e.target.querySelector('.a-t img'); if (im && !im.src && getComputedStyle(im).display !== 'none') im.src = im.dataset.src; } }), { rootMargin: '300px' });
-    rows.forEach(r => thumbIO.observe(r));
-    let archF = 'all', archQ = '';
-    function archFilter() {
-      const terms = archQ.replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim().split(' ').filter(Boolean);
-      let n = 0; rows.forEach(r => { const ok = (archF === 'all' || r.dataset.cat === archF) && terms.every(t => r.dataset.q.includes(' ' + t)); r.classList.toggle('hide', !ok); if (ok) n++; });
-      $('#archCount').textContent = 'Showing ' + n + ' of ' + rows.length + ' shoots · ◆ marks a featured case';
-    }
-    archFilter();
-    $('#archSearch').addEventListener('input', e => { archQ = e.target.value.trim().toLowerCase(); archFilter(); });
-    $$('#archFilters .chip').forEach(b => b.addEventListener('click', () => { $$('#archFilters .chip').forEach(x => { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', x === b); }); archF = b.dataset.f; archFilter(); }));
-    let px = 0, py = 0, cx = 0, cy = 0, peekOn = false;
-    if (FINE) {
-      list.addEventListener('mouseover', e => { const r = e.target.closest('.arow'); if (!r) return; const a = D.archive[+r.dataset.i]; peekImg.src = a.src; peekTxt.textContent = a.s; peek.classList.add('on'); peekOn = true; });
-      list.addEventListener('mouseleave', () => { peek.classList.remove('on'); peekOn = false; });
-      addEventListener('mousemove', e => { px = e.clientX; py = e.clientY; }, { passive: true });
-      (function loop() { cx += (px - cx) * .14; cy += (py - cy) * .14; if (peekOn) peek.style.transform = 'translate3d(' + (cx + 28) + 'px,' + (cy - 110) + 'px,0)'; requestAnimationFrame(loop); })();
-    }
-    const lb = $('#lb'); let lbCase = null, lbFocus = null;
-    function openLB(i) {
-      const a = D.archive[i]; lbFocus = document.activeElement;
-      $('#lbImg').src = a.src; $('#lbImg').alt = a.t + ', ' + a.s.toLowerCase();
-      $('#lbCap').textContent = pad(i + 1, 3) + ' · ' + a.t + ' · ' + CAT[a.c] + ' · ' + a.s;
-      lbCase = a.case || null; $('#lbCase').hidden = !lbCase; lb.hidden = false; body.style.overflow = 'hidden'; $('#lbClose').focus();
-    }
-    lbClose = () => { if (lb.hidden) return false; lb.hidden = true; if (!caseOpen) body.style.overflow = ''; if (lbFocus) lbFocus.focus({ preventScroll: true }); return true; };
-    list.addEventListener('click', e => { const r = e.target.closest('.arow'); if (r) openLB(+r.dataset.i); });
-    list.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('arow')) { e.preventDefault(); openLB(+e.target.dataset.i); } });
-    $('#lbClose').addEventListener('click', lbClose);
-    lb.addEventListener('click', e => { if (e.target === lb) lbClose(); });
-    $('#lbCase').addEventListener('click', () => { const c = lbCase; lbClose(); if (c) openCase(c); });
   }
 
   /* ================= studio: names ================= */
@@ -597,7 +555,7 @@
     Object.entries(viewEls).forEach(([k, v]) => { v.hidden = k !== name; });
     current = name; document.title = TITLES[name];
     if (!inited[name] && INIT[name]) { inited[name] = true; INIT[name](); }
-    if (pendingFilter && pendingFilter.view === name) { if (pendingFilter.f && adFilter) adFilter(pendingFilter.f); if (pendingFilter.arch) { const b = $('#archFilters .chip[data-f="' + pendingFilter.arch + '"]'); if (b) b.click(); } } else if (name === 'commercials' && adFilter) adFilter('all');
+    if (pendingFilter && pendingFilter.view === name) { if (pendingFilter.f && adFilter) adFilter(pendingFilter.f); } else if (name === 'commercials' && adFilter) adFilter('all');
     pendingFilter = null;
     navLinks.forEach(a => { const on = a.getAttribute('href') === '#' + name; a.classList.toggle('is-on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     toTop(); megaLayout(); onScroll();
@@ -617,7 +575,7 @@
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]'); if (!a || a.dataset.case) return;
     const v = a.getAttribute('href').slice(1) || 'home';
-    if (a.dataset.f) pendingFilter = { view: v, f: a.dataset.f }; if (a.dataset.arch) pendingFilter = { view: v, arch: a.dataset.arch };
+    if (a.dataset.f) pendingFilter = { view: v, f: a.dataset.f };
     if ((v === current || (v === 'home' && current === 'home')) && VIEWS.includes(v)) { e.preventDefault(); if (!$('#mnav').hidden) toggleMenu(false); show(v, true); }
   });
 
