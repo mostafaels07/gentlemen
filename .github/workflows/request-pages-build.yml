@@ -1,0 +1,14 @@
+name: Request Pages build
+on: workflow_dispatch
+permissions:
+  pages: write
+jobs:
+  request:
+    if: github.ref == 'refs/heads/main' && github.repository == 'mostafaels07/gentlemen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Request GitHub Pages build of the latest main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/mostafaels07/gentlemen/pages/builds
