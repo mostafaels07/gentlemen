@@ -862,3 +862,7 @@ em{font-variation-settings:normal}
 .vwall-link:focus-visible{outline:2px solid var(--ochre);outline-offset:-6px}
 @media (max-width:820px){.vwall-link{height:auto;aspect-ratio:4/5;min-height:0}.vw-row img{height:22cqh}}
 @media (prefers-reduced-motion:reduce){.vw-row{animation:none}}
+/* v6h: every G-texture area matches the open menu: near-black #111 with the G at .016 */
+.fband{background:var(--ink)}
+.fband.tex::before{background:rgba(255,255,255,.016)}
+.names.tex{background:var(--ink)}
