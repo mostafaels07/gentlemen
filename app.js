@@ -549,7 +549,7 @@
 
   /* ================= pages (hash views) ================= */
   const VIEWS = ['home', 'commercials', 'events', 'nour', 'services', 'studio', 'contact'];
-  const TITLES = { home: 'Gentlemen Productions & Co.', commercials: 'Commercials & films · Gentlemen Productions & Co.', events: 'Live events · Gentlemen Productions & Co.', nour: 'Nour Amr’s past work · Gentlemen Productions & Co.', services: 'Services · Gentlemen Productions & Co.', studio: 'Studio · Gentlemen Productions & Co.', contact: 'Contact · Gentlemen Productions & Co.' };
+  const TITLES = { home: 'Cairo Production House | Gentlemen Productions & Co.', commercials: 'Commercials & films · Gentlemen Productions & Co.', events: 'Live events · Gentlemen Productions & Co.', nour: 'Nour Amr’s past work · Gentlemen Productions & Co.', services: 'Services · Gentlemen Productions & Co.', studio: 'Studio · Gentlemen Productions & Co.', contact: 'Contact · Gentlemen Productions & Co.' };
   const viewEls = Object.fromEntries($$('.view').map(v => [v.dataset.view, v]));
   const INIT = { home: initHome, commercials: initCommercials, events: initEvents, nour: initNour, studio: initStudio };
   const inited = {}; const curtain = $('#curtain'); const navLinks = $$('.nav a, .foot-nav a, #mnav a');
