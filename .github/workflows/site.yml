@@ -1,0 +1,38 @@
+name: Site check and search ping
+on:
+  pull_request:
+  push:
+    branches: [main, gh-pages]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Built pages match src/ and data.js
+        run: node tools/build.mjs --check
+  # Tell Bing, Yandex, Naver, Seznam and Yep which pages changed (IndexNow). Google does not take part; it reads sitemap.xml.
+  ping:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/gh-pages'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the new version, then send the addresses
+        run: |
+          set -eu
+          SITE=https://gentlemenproductions.co
+          KEY=$(basename "$(ls | grep -E '^[0-9a-f]{32}\.txt$' | head -1)" .txt)
+          WANT=$(sha256sum sitemap.xml | cut -d' ' -f1)
+          for i in $(seq 1 24); do
+            GOT=$(curl -fsSL "$SITE/sitemap.xml?t=$(date +%s)" | sha256sum | cut -d' ' -f1 || true)
+            [ "$GOT" = "$WANT" ] && break
+            sleep 25
+          done
+          [ "$GOT" = "$WANT" ] || { echo "The live site has not updated yet; nothing sent."; exit 0; }
+          grep -o '<loc>[^<]*</loc>' sitemap.xml | sed 's/<[^>]*>//g' \
+            | jq -R . | jq -s --arg key "$KEY" --arg site "$SITE" '{host:"gentlemenproductions.co", key:$key, keyLocation:($site+"/"+$key+".txt"), urlList:.}' > ping.json
+          curl -sS -o /dev/null -w "IndexNow answered %{http_code}\n" -H 'Content-Type: application/json; charset=utf-8' --data @ping.json https://api.indexnow.org/indexnow

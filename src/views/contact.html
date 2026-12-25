@@ -1,0 +1,31 @@
+<div class="view" data-view="contact">
+  <section class="contact" data-tone="light">
+    <div class="wrap contact-grid">
+      <div>
+        <p class="label mono">Contact</p>
+        <h1 class="h1" data-split>Tell us what <em>you are making.</em></h1>
+        <p class="c-mail">Write to <a href="mailto:info@gentlemenproductions.co" id="mailLink">info@gentlemenproductions.co</a> <button class="copy mono" id="copyMail" type="button">Copy</button></p>
+        <p class="c-loc mono">Cairo, Egypt</p>
+      </div>
+      <form class="brief" id="brief" novalidate>
+        <div class="f-row"><label>Your name<input name="name" required autocomplete="name"></label><label>Company<input name="company" autocomplete="organization"></label></div>
+        <fieldset class="f-type"><legend>What are you making?</legend>
+          <label><input type="radio" name="type" value="Commercial" checked><span>Commercial</span></label>
+          <label><input type="radio" name="type" value="Live event"><span>Live event</span></label>
+          <label><input type="radio" name="type" value="Film"><span>Film</span></label>
+          <label><input type="radio" name="type" value="Something else"><span>Something else</span></label>
+        </fieldset>
+        <fieldset class="f-type"><legend>What do you need from us?</legend>
+          <label><input type="radio" name="need" value="The whole job" checked><span>The whole job</span></label>
+          <label><input type="radio" name="need" value="Production service: we have the script"><span>Produce our script</span></label>
+          <label><input type="radio" name="need" value="Creative development: the idea only"><span>The idea only</span></label>
+          <label><input type="radio" name="need" value="Part of the job"><span>Part of the job</span></label>
+        </fieldset>
+        <label>Email<input name="email" type="email" required autocomplete="email"></label>
+        <label>The brief or script, in a few lines<textarea name="msg" rows="4"></textarea></label>
+        <button class="send" type="submit" data-cursor="Send"><span>Send the brief</span><span class="arr" aria-hidden="true">→</span></button>
+        <p class="f-note mono" id="briefNote" role="status"></p>
+      </form>
+    </div>
+  </section>
+</div>
