@@ -98,7 +98,7 @@ export default {
     title: 'Mazloum Home, Le Marché Commercial',
     desc: 'A 30-second commercial for Mazloum Home at the Le Marché exhibition, produced by Gentlemen Productions & Co. in Cairo.',
     text: ['A 30-second commercial for Mazloum Home, made for the Le Marché exhibition.'],
-    facts: [['Client', 'Mazloum Home'], ['Type', 'TV commercial'], ['Editor', 'Malak Amr']],
+    facts: [['Client', 'Mazloum Home'], ['Type', 'TV commercial']],
     film: { date: '2024-10-07', secs: 30 }
   },
   'ulter-artbat': {
