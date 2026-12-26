@@ -32,7 +32,7 @@ const workPath = c => '/work/' + c.slug + '/';
 const caseHref = (c, view) => (c.slug ? '#work/' + c.slug : '#' + view); // "#…" links become real addresses in finish()
 
 /* ---------- lists (order used on the pages) ---------- */
-const AD_ORDER = ['finish-bosch', 'district-5', 'barns', 'il-monte-galala', 'nadec', 'asar', 'majhool', 'finish-hygiene', 'strepsils', 'ghaba', 'mazloum'];
+const AD_ORDER = ['finish-bosch', 'district-5', 'barns', 'il-monte-galala', 'nadec', 'gl-vodafone', 'asar', 'majhool', 'finish-hygiene', 'strepsils', 'ghaba', 'mazloum'];
 const NOUR_ORDER = ['el-abd', 'hdb', 'helw-el-sham', 'halwani', 'mena-house', 'badr', 'contact', 'tmg-privado', 'toyota', 'valu', 'didi', 'sprite', 'we-akram', 'iwd', 'skydive', 'khufu', 'bos-ya-kbeer', 'nmec', 'mcit'];
 const ordered = (order, ok) => { const l = order.map(i => byId[i]).filter(c => c && ok(c)); D.cases.forEach(c => { if (ok(c) && !l.includes(c)) l.push(c); }); return l; };
 const ADS = ordered(AD_ORDER, c => c.grp === 'co' && c.cat !== 'event');
@@ -85,6 +85,8 @@ function workView(c) {
   const facts = [...w.facts, ['Production', c.role]];
   if (w.film && !w.facts.some(f => f[0] === 'Length')) facts.push(['Film', secs(w.film.secs)]);
   const same = (up === 'events' ? EVENTS : ADS); const at = same.indexOf(c);
+  // a stand-in title card (ph) waits for real stills: the project page shows the film alone until they come
+  const shots = c.imgs.filter(g => !g.ph);
   const more = [1, 2, 3].map(k => same[(at + k) % same.length]);
   const film = vid(c) ? `
   <section class="wp-film" data-tone="dark" aria-label="The film">
@@ -103,9 +105,9 @@ function workView(c) {
       <div class="wp-text">${w.text.map(p => `<p>${esc(p)}</p>`).join('')}</div>
       <dl class="wp-facts">${facts.map(([k, v]) => `<div><dt class="mono">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     </div>
-    <div class="wrap wp-shots${c.imgs[0].h > c.imgs[0].w ? ' is-tall' : ''}">${c.imgs.map((g, i) => `
+    ${shots.length ? `<div class="wrap wp-shots${shots[0].h > shots[0].w ? ' is-tall' : ''}">${shots.map((g, i) => `
       <figure><img src="${g.src}" width="${g.w}" height="${g.h}" alt="${esc(alt(c, g))}" loading="${i || film ? 'lazy' : 'eager'}" decoding="async"><figcaption class="mono">${esc(g.cap)}</figcaption></figure>`).join('')}
-    </div>
+    </div>` : ''}
   </section>
   <section class="work wp-more" data-tone="light" aria-labelledby="more-${c.slug}">
     <div class="wrap">
