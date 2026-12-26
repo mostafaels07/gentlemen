@@ -1,0 +1,28 @@
+<div class="view" data-view="commercials">
+  <header class="page-head" data-tone="light">
+    <div class="wrap">
+      <p class="label mono">Commercials</p>
+      <h1 class="h1" data-split>Commercials <em>&amp; films.</em></h1>
+      <p class="page-lede">TV and social campaigns, brand films, a short film and a music video, all made by Gentlemen Productions &amp; Co. Work Nour Amr did with other production houses before Gentlemen is under <a href="#nour">Nour’s work</a>.</p>
+    </div>
+  </header>
+
+  <section class="work" data-tone="light">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="label mono">Selected campaigns</p>
+          <h2 class="h2" data-split>Brands on <em>screen.</em></h2>
+        </div>
+        <div class="filters" id="adFilters" role="group" aria-label="Filter commercials and films">
+          <button class="chip is-on" data-f="all" type="button" aria-pressed="true">All</button>
+          <button class="chip" data-f="ad" type="button" aria-pressed="false">Commercials</button>
+          <button class="chip" data-f="film" type="button" aria-pressed="false">Films</button>
+        </div>
+      </div>
+      <div class="grid" id="adGrid">{{commercials}}</div>
+      <p class="fine">Co-producers are credited on each film. All rights stay with their owners.</p>
+      <a class="xlink" href="#events" data-cursor="Go"><span class="label mono">Next page</span><span class="xlink-t">Live events <span aria-hidden="true">→</span></span></a>
+    </div>
+  </section>
+</div>

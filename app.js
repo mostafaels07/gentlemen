@@ -6,6 +6,10 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // The live site gives every page its own address (/studio/, /work/…/) and sets data-root="/" on <html>.
+  // The single-file preview has no data-root: its pages switch by #hash inside one document.
+  const ROOT = document.documentElement.dataset.root || '';
+  const PATHS = !!ROOT;
   const CAT = { ad: 'Commercial', event: 'Live event', film: 'Film', place: 'Location' };
   
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -15,7 +19,7 @@
   const body = document.body;
   const toTop = () => { try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); } };
 
-  /* ================= loader (first visit only) ================= */
+  /* ================= loader (first visit to the home page only) ================= */
   const loader = $('#loader');
   let seen = false;
   try { seen = sessionStorage.getItem('gp-seen') === '1'; sessionStorage.setItem('gp-seen', '1'); } catch (e) { seen = false; }
@@ -25,8 +29,8 @@
     loader.classList.add('out');
     setTimeout(() => { loader.classList.add('gone'); body.classList.remove('is-loading'); }, 1150);
   }
-  function runLoader(firstImage) {
-    if (RM || seen) { finishLoading(true); return; }
+  function runLoader(firstImage, skip) { // no loader for someone who arrives on an inner page from a search result
+    if (RM || seen || skip) { finishLoading(true); return; }
     const t0 = performance.now(); const MIN = 1300, MAX = 3800;
     const count = $('#loadCount'); let ready = false;
     const fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
@@ -41,13 +45,102 @@
   }
 
   /* ================= hero showreel ================= */
-  const heroAPI = (() => {
+  // ---- Vimeo's own player, embedded in the hero and in the home project cards (background mode: muted, looping, no controls).
+  // It sits over the still and fades in once Vimeo's player API reports the film playing, so a slow or
+  // blocked player never shows a black box. Sized like object-fit: cover; v.c trims burnt-in letterbox bars
+  // (v.c = the widest picture shape in the film, so one fixed zoom hides every bar). v.end: loop back there.
+  // Add ?vmdebug=1 to the address to show the player at once (to see what Vimeo itself displays).
+  const VMDEBUG = /[?&]vmdebug/.test(location.search);
+  let vmLib = null;
+  function vimeoLib() {
+    if (window.Vimeo && window.Vimeo.Player) return Promise.resolve(window.Vimeo);
+    if (!vmLib) vmLib = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://player.vimeo.com/api/player.js'; sc.async = true; sc.onload = () => ok(window.Vimeo); sc.onerror = no; document.head.appendChild(sc); });
+    return vmLib;
+  }
+  function Vim(s, v) {
+    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0, looping = false;
+    function size() {
+      if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
+      const c = v.c && v.c > av ? v.c : av;
+      const soft = v.pz && sw / sh < 1;
+      const W = Math.max(sw, sh * c * (soft ? v.pz : 1));
+      ifr.classList.toggle('fade', !!soft);
+      // Vimeo picks its stream by the player's size in device pixels. A zoomed-in film would ask for 4K and stall on
+      // phones, so the player keeps a 1080p size (1440p on big screens) and is scaled up to cover the frame instead.
+      const cap = (matchMedia('(max-width: 820px), (pointer: coarse)').matches ? 1920 : 2560) / (devicePixelRatio || 1);
+      const k = W > cap ? W / cap : 1;
+      ifr.style.width = Math.ceil(W / k) + 'px'; ifr.style.height = Math.ceil(W / k / av) + 'px';
+      ifr.style.transform = 'translate(-50%,-50%)' + (k > 1 ? ' scale(' + k.toFixed(4) + ')' : '');
+    }
+    // size again whenever the slide's box changes (e.g. the home page was hidden when the player was made,
+    // or the phone restored the tab at another size), so the film never sits at the browser's default 300x150
+    if (window.ResizeObserver) new ResizeObserver(() => size()).observe(s.f);
+    const show = () => { if (want) { size(); ifr.classList.add('on'); } };
+    function make() {
+      ifr = el('iframe', 'vm'); ifr.title = s.f.getAttribute('aria-label') || ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+      ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
+      ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1` + (v.t ? `#t=${v.t}s` : '');
+      s.f.appendChild(ifr); size(); const me = ifr;
+      if (VMDEBUG) ifr.classList.add('on');
+      vimeoLib().then(V => {
+        if (ifr !== me) return; // dropped before Vimeo's script arrived
+        pl = new V.Player(ifr);
+        pl.on('timeupdate', d => {
+          if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; }
+          if (v.end) pct = Math.min(1, d.seconds / v.end); else if (d.percent != null) pct = d.percent;
+          if (d.seconds > .05) show();
+          // the reel ends on titles: go back to the start at v.end instead of playing them
+          if (v.end && d.seconds >= v.end && !looping) { looping = true; pl.setCurrentTime(v.t || 0).then(() => want && pl.play()).catch(() => {}).then(() => { looping = false; }); }
+        });
+        pl.on('play', show); pl.on('playing', show);
+        Promise.all([pl.getVideoWidth(), pl.getVideoHeight()]).then(([w, h]) => { if (w && h) { av = w / h; size(); } }).catch(() => {});
+        (want ? pl.play() : pl.pause()).catch(() => {});
+      }).catch(() => {});
+    }
+    addEventListener('resize', size); addEventListener('pageshow', size);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) size(); });
+    return {
+      start() { if (!ifr) make(); size(); if (!want) { want = true; stall = 0; if (pl) pl.play().catch(() => {}); } },
+      pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
+      warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')), progress: () => pct,
+      // take the player away (cards far off screen), so a phone never holds more than a few films at once
+      drop() { if (!ifr) return; const f = ifr; want = false; if (pl) pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; pct = 0; looping = false; },
+      rewind() {},
+      // watchdog: if the film on screen stops moving for 1.5 s and the player says it is paused, ask it to play again.
+      // A film that is only buffering is left alone: jumping ahead would make it fetch again and pause longer.
+      tick(dt) {
+        if (!want || !pl || last < 0) return; stall += dt; if (stall < 1500) return; stall = 0; nudges++;
+        pl.getPaused().then(p => { if (p) return pl.play(); }).catch(() => {});
+      }
+    };
+  }
+
+  // ---- home project cards: each card plays its own film silently while it is on screen.
+  // The player is made when a card comes within a screen of view, plays while at least half the card shows,
+  // and is taken away once the card is far off (or its page is hidden), so a phone holds only a few films at once.
+  const SAVE = !!(navigator.connection && navigator.connection.saveData);
+  function initCardFilms(root) {
+    if (RM || SAVE || !window.IntersectionObserver) return;
+    const items = $$('.sc-media[data-vm]', root).map(m => ({ m, on: false, film: Vim({ f: m }, { id: m.dataset.vm, c: +m.dataset.vc || 0, t: +m.dataset.vt || 0 }) }));
+    if (!items.length) return;
+    const by = new Map(items.map(x => [x.m, x]));
+    const near = new IntersectionObserver(es => es.forEach(e => { const x = by.get(e.target); if (e.isIntersecting) x.film.warm(); else { x.on = false; x.film.drop(); } }), { rootMargin: '40% 0px' });
+    const seen = new IntersectionObserver(es => es.forEach(e => { const x = by.get(e.target); x.on = e.isIntersecting; if (x.on && !document.hidden) x.film.start(); else x.film.pause(); }), { threshold: .5 });
+    items.forEach(x => { near.observe(x.m); seen.observe(x.m); });
+    document.addEventListener('visibilitychange', () => items.forEach(x => { if (document.hidden || !x.on) x.film.pause(); else x.film.start(); }));
+  }
+
+  let heroFirst = Promise.resolve();
+  function startHero() {
     const H = D.hero, n = H.length;
     const heroEl = $('#hero'), stage = $('#stage'), slidesEl = $('#slides');
     const PORTRAIT = '(orientation: portrait) and (max-width: 900px)';
     const SLIDE_MS = 8750, DUR = 1250, C = 131.95;
     const ring = $('#ring'), playBtn = $('#playBtn'), idxList = $('#reelIndex');
-    $('#cntN').textContent = pad(n);
+    // one film (the showreel) = reel mode: no slides to step through, the ring shows how far the film has played
+    const REEL = n === 1; if (REEL) { heroEl.classList.add('hero--reel'); heroEl.removeAttribute('aria-roledescription'); }
+    const txt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+    txt('cntN', pad(n));
 
     // ---- motion: sharp film frames shown over the still. A frame is shown only once it has fully
     // loaded and decoded, so quality never drops. Frames load coarse-to-fine (0, n/2, n/4, 3n/4 ...),
@@ -60,7 +153,7 @@
     }
     function Motion(s, m) {
       const set = MOSET === 'w' && !m.w ? 'l' : MOSET;
-      const url = i => `img/mo/${m.k}/${set}/${String(i).padStart(3, '0')}.webp`;
+      const url = i => `${ROOT}img/mo/${m.k}/${set}/${String(i).padStart(3, '0')}.webp`;
       const n = m.n, fps = m.fps || 5, got = new Array(n).fill(null), tries = new Uint8Array(n);
       const order = coarse(n).filter(i => !(m.s0 && i === 0)); if (m.s0) got[0] = 'still';
       const A = el('img', 'mo'), B = el('img', 'mo');
@@ -92,64 +185,6 @@
       return { start() { if (!on) { on = true; pump(); } }, pause() { on = false; }, warm() {}, live: () => shown >= 0, rewind() { t = 0; }, tick };
     }
 
-    // ---- Vimeo's own player, embedded in a hero slide (background mode: muted, looping, no controls).
-    // It sits over the still and fades in once Vimeo's player API reports the film playing, so a slow or
-    // blocked player never shows a black box. Sized like object-fit: cover; v.c trims burnt-in letterbox bars.
-    // Add ?vmdebug=1 to the address to show the player at once (to see what Vimeo itself displays).
-    const VMDEBUG = /[?&]vmdebug/.test(location.search);
-    let vmLib = null;
-    function vimeoLib() {
-      if (window.Vimeo && window.Vimeo.Player) return Promise.resolve(window.Vimeo);
-      if (!vmLib) vmLib = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://player.vimeo.com/api/player.js'; sc.async = true; sc.onload = () => ok(window.Vimeo); sc.onerror = no; document.head.appendChild(sc); });
-      return vmLib;
-    }
-    function Vim(s, v) {
-      let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0;
-      function size() {
-        if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
-        const c = v.c && Math.abs(av - 16 / 9) < .03 ? v.c : av;
-        const soft = v.pz && sw / sh < 1;
-        const W = Math.max(sw, sh * c * (soft ? v.pz : 1));
-        ifr.classList.toggle('fade', !!soft);
-        ifr.style.width = Math.ceil(W) + 'px'; ifr.style.height = Math.ceil(W / av) + 'px';
-      }
-      // size again whenever the slide's box changes (e.g. the home page was hidden when the player was made,
-      // or the phone restored the tab at another size), so the film never sits at the browser's default 300x150
-      if (window.ResizeObserver) new ResizeObserver(() => size()).observe(s.f);
-      const show = () => { if (want) { size(); ifr.classList.add('on'); } };
-      function make() {
-        ifr = el('iframe', 'vm'); ifr.title = s.f.getAttribute('aria-label') || ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
-        ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
-        ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1` + (v.t ? `#t=${v.t}s` : '');
-        s.f.appendChild(ifr); size();
-        if (VMDEBUG) ifr.classList.add('on');
-        vimeoLib().then(V => {
-          pl = new V.Player(ifr);
-          pl.on('timeupdate', d => { if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; } if (d.seconds > .05) show(); });
-          pl.on('play', show); pl.on('playing', show);
-          Promise.all([pl.getVideoWidth(), pl.getVideoHeight()]).then(([w, h]) => { if (w && h) { av = w / h; size(); } }).catch(() => {});
-          (want ? pl.play() : pl.pause()).catch(() => {});
-        }).catch(() => {});
-      }
-      addEventListener('resize', size); addEventListener('pageshow', size);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) size(); });
-      return {
-        start() { if (!ifr) make(); size(); if (!want) { want = true; stall = 0; if (pl) pl.play().catch(() => {}); } },
-        pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
-        warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')),
-        rewind() {},
-        // watchdog: if the film on screen stops moving for 1.5 s, ask it to play again; if that
-        // doesn't help, step it forward a fraction of a second (gets a stuck stream going again)
-        tick(dt) {
-          if (!want || !pl || last < 0) return; stall += dt; if (stall < 1500) return; stall = 0; nudges++;
-          pl.getPaused().then(p => {
-            if (p || nudges < 2) return pl.play();
-            return pl.getCurrentTime().then(t => pl.setCurrentTime(t + .25)).then(() => pl.play());
-          }).catch(() => {});
-        }
-      };
-    }
-
     const slides = H.map((h, i) => {
       const f = el('div', 'slide');
       f.setAttribute('role', 'group'); f.setAttribute('aria-roledescription', 'slide');
@@ -164,19 +199,19 @@
     });
     function load(i) {
       const s = slides[i]; if (s.ready) return s.ready; const k = H[i].k;
-      s.src.srcset = `img/h3/${k}-p720.webp 720w, img/h3/${k}-p1080.webp 1080w`;
-      s.im.srcset = `img/h3/${k}-1280.webp 1280w, img/h3/${k}-1920.webp 1920w, img/h3/${k}-2560.webp 2560w`;
+      s.src.srcset = `${ROOT}img/h3/${k}-p720.webp 720w, ${ROOT}img/h3/${k}-p1080.webp 1080w`;
+      s.im.srcset = `${ROOT}img/h3/${k}-1280.webp 1280w, ${ROOT}img/h3/${k}-1920.webp 1920w, ${ROOT}img/h3/${k}-2560.webp 2560w`;
       if (i === 0) s.im.fetchPriority = 'high';
-      s.im.src = `img/h3/${k}-1920.webp`;
+      s.im.src = `${ROOT}img/h3/${k}-1920.webp`;
       s.ready = (s.im.decode ? s.im.decode() : new Promise(r => { s.im.onload = r; s.im.onerror = r; })).catch(() => {});
       return s.ready;
     }
 
     // reel index (labelled thumbnails)
-    const items = H.map((h, i) => {
+    const items = !idxList ? [] : H.map((h, i) => {
       const li = el('li'); const b = el('button', 'ri'); b.type = 'button';
       b.setAttribute('aria-label', 'Show ' + (i + 1) + ' of ' + n + ': ' + h.title);
-      const th = el('img', 'ri-img'); th.src = `img/h3/${h.k}-t.webp`; th.alt = ''; th.loading = 'lazy'; th.decoding = 'async'; th.draggable = false;
+      const th = el('img', 'ri-img'); th.src = `${ROOT}img/h3/${h.k}-t.webp`; th.alt = ''; th.loading = 'lazy'; th.decoding = 'async'; th.draggable = false;
       b.append(th, el('span', 'ri-n', pad(i + 1)), el('span', 'ri-t', h.title), el('span', 'ri-m', h.meta));
       b.addEventListener('click', () => go(i, { user: true }));
       li.appendChild(b); idxList.appendChild(li); return b;
@@ -186,11 +221,11 @@
     let playing = !RM, hoverUI = false, visible = true, dragging = false, elapsed = 0;
 
     function setUI(k) {
-      $('#cntI').textContent = pad(k + 1);
-      $('#capN').textContent = pad(k + 1) + ' / ' + pad(n); $('#capT').textContent = H[k].title; $('#capM').textContent = H[k].meta;
+      txt('cntI', pad(k + 1));
+      txt('capN', pad(k + 1) + ' / ' + pad(n)); txt('capT', H[k].title); txt('capM', H[k].meta);
       items.forEach((b, j) => b.setAttribute('aria-current', j === k ? 'true' : 'false'));
-      const li = items[k].parentElement;
-      if (idxList.scrollWidth > idxList.clientWidth + 4) {
+      const li = items[k] && items[k].parentElement;
+      if (li && idxList.scrollWidth > idxList.clientWidth + 4) {
         const lr = idxList.getBoundingClientRect(), ir = li.getBoundingClientRect();
         const left = idxList.scrollLeft + (ir.left - lr.left) - (lr.width - ir.width) / 2;
         idxList.scrollTo({ left: Math.max(0, left), behavior: RM ? 'auto' : 'smooth' });
@@ -253,9 +288,10 @@
     }
     let held = false;
     playBtn.addEventListener('click', () => { if (playing) { stop(); held = true; } else { play(); held = false; } });
-    $('#prevBtn').addEventListener('click', () => prev({ user: true }));
-    $('#nextBtn').addEventListener('click', () => next({ user: true }));
-    $('#openBtn').addEventListener('click', () => openCase(H[idx].case));
+    const on = (id, f) => { const e = document.getElementById(id); if (e) e.addEventListener('click', f); };
+    on('prevBtn', () => prev({ user: true }));
+    on('nextBtn', () => next({ user: true }));
+    on('openBtn', () => openCase(H[idx].case));
     const reel = $('#reel');
     reel.addEventListener('mouseenter', () => { hoverUI = true; }); reel.addEventListener('mouseleave', () => { hoverUI = false; });
     heroEl.addEventListener('focusin', e => { try { if (e.target.matches(':focus-visible')) stop(); } catch (err) { /* old browsers */ } });
@@ -269,10 +305,11 @@
     let last = performance.now();
     (function loop(now) {
       const dt = Math.min(100, now - last); last = now;
-      if (playing && visible && !hoverUI && !busy && !dragging && !document.hidden && !body.classList.contains('is-loading')) {
+      if (!REEL && playing && visible && !hoverUI && !busy && !dragging && !document.hidden && !body.classList.contains('is-loading')) {
         elapsed += dt; if (elapsed >= SLIDE_MS) { elapsed = 0; next(); }
       }
-      ring.style.strokeDashoffset = (C * (1 - clamp(elapsed / SLIDE_MS, 0, 1))).toFixed(2);
+      const pr = REEL ? (slides[0].mo ? slides[0].mo.progress() : 0) : elapsed / SLIDE_MS;
+      ring.style.strokeDashoffset = (C * (1 - clamp(pr, 0, 1))).toFixed(2);
       const moOK = !held && visible && !document.hidden;
       for (const s of slides) if (s.mo) {
         if (moOK && (s.f.classList.contains('is-cur') || s.f.classList.contains('is-in'))) { s.mo.start(); s.mo.tick(dt); } else s.mo.pause();
@@ -283,7 +320,7 @@
     })(last);
 
     // swipe / drag to scrub between frames
-    (function swipe() {
+    if (!REEL) (function swipe() {
       let id = null, sx = 0, sy = 0, t0 = 0, dx = 0, decided = false, target = -1, dir = 0, p = 0;
       stage.addEventListener('pointerdown', e => {
         if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -317,9 +354,10 @@
     slides[0].f.classList.add('is-cur'); kb(slides[0]); setUI(0);
     if (RM) stop();
     const first = load(0);
-    first.then(() => { load(1); load(n - 1); });
-    return { first };
-  })();
+    if (n > 1) first.then(() => { load(1); load(n - 1); });
+    heroFirst = first;
+    if (FINE && !RM && !REEL) stage.dataset.cursor = 'Drag';
+  }
 
   /* ================= clock ================= */
   const clockEl = $('#clock'); let fmt = null;
@@ -327,48 +365,21 @@
   function clock() { clockEl.textContent = fmt ? fmt.format(new Date()) : new Date().toTimeString().slice(0, 8); }
   clock(); setInterval(clock, 1000);
 
-  /* ================= home: selected work ================= */
-  function initHome() {
-    const g = $('#selGrid');
-    D.featured.forEach((f, i) => {
-      const c = caseById[f.case]; if (!c) return;
-      const a = el('a', 'sel-card'); a.href = '#commercials'; a.dataset.case = c.id; a.dataset.cursor = 'Open'; a.setAttribute('data-reveal', '');
-      a.setAttribute('aria-label', c.title + '. ' + f.role + '. Open the case');
-      const m = el('div', 'sc-media'); const im = el('img');
-      im.srcset = `img/c2/${f.img}-800.webp 800w, img/c2/${f.img}-1600.webp 1600w`; im.sizes = '(max-width: 820px) 100vw, 50vw'; im.width = 1600; im.height = 900;
-      im.src = `img/c2/${f.img}-800.webp`; im.alt = f.alt || (c.title + ', film still'); im.loading = 'lazy'; im.decoding = 'async';
-      m.append(im, el('span', 'sc-kind mono', CAT[c.cat]), el('span', 'sc-n mono', pad(i + 1) + ' / ' + pad(D.featured.length)));
-      const bd = el('div', 'sc-body'); bd.appendChild(el('h3', null, c.title));
-      const r = el('p', 'sc-role'); r.append(el('b', null, f.role), el('span', 'mono', f.w)); bd.appendChild(r);
-      a.append(m, bd); g.appendChild(a); watchReveal(a);
-    });
-  }
-
-  /* ================= shared case grid ================= */
+  /* ================= case grids (the cards are in the HTML, written by tools/build.mjs) ================= */
   function roleFill(p, role) { p.textContent = ''; (role || '').split(' · ').forEach(t => p.appendChild(el('span', 'rl', t))); return p; }
-  function buildGrid(grid, list, hrefView) {
-    list.forEach((c, i) => {
-      const a = el('a', 'card'); a.href = '#' + hrefView; a.dataset.case = c.id; a.dataset.cat = c.cat; a.dataset.cursor = 'Open';
-      a.setAttribute('aria-label', c.title + ', ' + CAT[c.cat] + (c.role ? '. ' + c.role : '') + '. Open the case');
-      const m = el('div', 'card-media');
-      c.imgs.slice(0, 4).forEach((g, k) => { const im = el('img', k ? 'flip' : ''); im.alt = k ? '' : c.title + ', ' + g.cap; if (k) im.dataset.src = g.src; else { im.src = g.src; im.loading = 'lazy'; im.decoding = 'async'; } m.appendChild(im); });
-      m.appendChild(el('span', 'card-tag mono', CAT[c.cat])); m.appendChild(el('span', 'card-rec mono', '● ' + c.imgs.length + (c.imgs.length === 1 ? ' frame' : ' frames')));
-      const bd = el('div', 'card-body'); const tx = el('div'); tx.appendChild(el('h3', null, c.title));
-      tx.appendChild(el('p', 'c-kind mono', c.kind + (c.meta && c.meta !== c.kind && !/^Commercial$/.test(c.meta) ? ' · ' + c.meta : '')));
-      if (c.role) tx.appendChild(roleFill(el('p', 'c-kind mono c-role' + (c.ours ? ' is-ours' : '')), c.role));
-      if (c.credit && !c.ours) tx.appendChild(el('p', 'c-kind mono c-with', 'With ' + c.credit));
-      bd.append(tx, el('span', 'c-n mono', pad(i + 1))); a.append(m, bd); grid.appendChild(a);
-      let timer = null, k = 0; const flips = () => $$('img.flip', m);
+  function wireGrid(grid) {
+    $$('.card', grid).forEach(a => {
+      const m = $('.card-media', a), list = (m.dataset.flips || '').split('|').filter(Boolean); if (!list.length) return;
+      let timer = null, k = 0, flips = null;
       a.addEventListener('mouseenter', () => {
-        if (RM) return; flips().forEach(im => { if (!im.src && im.dataset.src) im.src = im.dataset.src; });
-        timer = setInterval(() => { const f = flips(); if (!f.length) return; f.forEach(x => x.classList.remove('on')); k = (k + 1) % (f.length + 1); if (k) f[k - 1].classList.add('on'); }, 700);
+        if (RM) return;
+        if (!flips) flips = list.map(src => { const im = el('img', 'flip'); im.alt = ''; im.src = ROOT + src; m.insertBefore(im, $('.card-tag', m)); return im; });
+        timer = setInterval(() => { flips.forEach(x => x.classList.remove('on')); k = (k + 1) % (flips.length + 1); if (k) flips[k - 1].classList.add('on'); }, 700);
       });
-      a.addEventListener('mouseleave', () => { clearInterval(timer); k = 0; flips().forEach(x => x.classList.remove('on')); });
+      a.addEventListener('mouseleave', () => { clearInterval(timer); k = 0; if (flips) flips.forEach(x => x.classList.remove('on')); });
     });
     const PATTERN = [['w8'], ['tall'], [], [], [], ['w6'], ['w6']];
-    const layoutGrid = () => $$('.card:not(.hide)', grid).forEach((c, i) => { c.classList.remove('w8', 'w6', 'tall'); PATTERN[i % 7].forEach(k => c.classList.add(k)); });
-    layoutGrid();
-    return layoutGrid;
+    return () => $$('.card:not(.hide)', grid).forEach((c, i) => { c.classList.remove('w8', 'w6', 'tall'); PATTERN[i % 7].forEach(k => c.classList.add(k)); });
   }
 
   /* ================= filters ================= */
@@ -385,71 +396,38 @@
   let adFilter = null;
   function initCommercials() {
     const grid = $('#adGrid');
-    const order = ['finish-bosch', 'district-5', 'barns', 'il-monte-galala', 'nadec', 'asar', 'majhool', 'finish-hygiene', 'strepsils', 'midar', 'diesel-pablo', 'ghaba', 'mazloum'];
-    const list = order.map(id => caseById[id]).filter(c => c && c.grp === 'co' && c.cat !== 'event');
-    D.cases.forEach(c => { if (c.grp === 'co' && c.cat !== 'event' && !list.includes(c)) list.push(c); });
-    adFilter = wireFilters($('#adFilters'), grid, buildGrid(grid, list, 'commercials'));
+    adFilter = wireFilters($('#adFilters'), grid, wireGrid(grid));
   }
 
   /* ================= big-night scroll panels (Live events, Nour's work) ================= */
   const megas = [];
-  const PORTRAIT_MQ = '(orientation: portrait) and (max-width: 900px)';
-  function buildMega(sec, list, view) {
-    const track = $('.mega-track', sec); $('.m-tot', sec).textContent = pad(list.length);
-    list.forEach((c, i) => {
-      const a = el('article', 'panel');
-      const fig = el('figure'); const pic = el('picture'); const im = el('img');
-      if (c.coverP) { const so = el('source'); so.media = PORTRAIT_MQ; so.srcset = c.coverP; pic.appendChild(so); }
-      if (c.cover) { im.srcset = c.cover + '-1280.webp 1280w, ' + c.cover + '-1920.webp 1920w, ' + c.cover + '-2560.webp 2560w'; im.sizes = '100vw'; im.src = c.cover + '-1920.webp'; }
-      else im.src = c.imgs[0].src;
-      im.alt = c.title + ', ' + c.imgs[0].cap;
-      im.loading = i < 2 ? 'eager' : 'lazy'; im.decoding = 'async'; pic.appendChild(im); fig.appendChild(pic); a.appendChild(fig);
-      const copy = el('div', 'panel-copy');
-      const l = el('div'); l.appendChild(el('p', 'panel-n', pad(i + 1) + ' / ' + pad(list.length) + ' · ' + c.kind)); l.appendChild(el('h3', null, c.title));
-      if (c.ar) { const ar = el('p', 'p-ar', c.ar); ar.lang = 'ar'; ar.dir = 'rtl'; l.appendChild(ar); }
-      const r = el('div'); r.appendChild(el('p', 'p-meta mono', c.meta)); if (c.blurb) r.appendChild(el('p', 'p-blurb', c.blurb));
-      if (c.role) r.appendChild(roleFill(el('p', 'p-credit mono c-role'), c.role));
-      if (c.credit) r.appendChild(el('p', 'p-credit mono', 'With ' + c.credit));
-      const b = el('button', 'open-btn'); b.type = 'button'; b.dataset.case = c.id; b.dataset.cursor = 'Open'; b.append('Open the case (' + c.imgs.length + (c.imgs.length === 1 ? ' frame)' : ' frames)')); const w = el('span', 'arr', '→'); w.setAttribute('aria-hidden', 'true'); b.appendChild(w); r.appendChild(b);
-      copy.append(l, r); a.appendChild(copy); track.appendChild(a);
-    });
-    megas.push({ sec, track, list, view, panels: $$('.panel', track), on: false });
-    megaLayout();
+  function wireMega(sec, view) {
+    megas.push({ sec, track: $('.mega-track', sec), view, panels: $$('.panel', sec), on: false });
   }
   function megaLayout() {
     megas.forEach(m => {
-      m.on = innerWidth > 820 && !RM && m.list.length > 1;
-      m.sec.style.height = m.on ? (m.list.length * 100) + 'vh' : '';
+      m.on = innerWidth > 820 && !RM && m.panels.length > 1;
+      m.sec.style.height = m.on ? (m.panels.length * 100) + 'vh' : '';
       m.sec.classList.toggle('stacked', !m.on);
       if (!m.on) { m.track.style.transform = ''; m.panels.forEach(p => { p.querySelector('img').style.transform = ''; }); }
     });
   }
   function megaScroll() {
     megas.forEach(m => {
-      if (!m.on || current !== m.view) return;
+      if (!m.on || view !== m.view) return;
       const r = m.sec.getBoundingClientRect(); const span = r.height - innerHeight; if (span <= 0) return;
-      const pr = clamp(-r.top / span, 0, 1); const x = pr * (m.list.length - 1);
+      const pr = clamp(-r.top / span, 0, 1); const x = pr * (m.panels.length - 1);
       m.track.style.transform = 'translate3d(' + (-x * innerWidth) + 'px,0,0)';
       m.panels.forEach((p, i) => { const loc = clamp(x - i, -1, 1); p.querySelector('img').style.transform = 'translate3d(' + (loc * 7) + '%,0,0) scale(' + (1 + Math.abs(loc) * .06) + ')'; });
       $('.m-idx', m.sec).textContent = pad(Math.round(x) + 1); $('.mega-bar i', m.sec).style.width = (pr * 100) + '%';
     });
   }
 
-  /* ================= live events (company work only) ================= */
-  function initEvents() {
-    buildMega($('#evMega'), D.cases.filter(c => c.grp === 'co' && c.cat === 'event'), 'events');
-  }
-
   /* ================= Nour's past work ================= */
-  let nourFilter = null;
   function initNour() {
-    buildMega($('#nourMega'), D.cases.filter(c => c.grp !== 'co' && c.mega), 'nour');
+    wireMega($('#nourMega'), 'nour');
     const grid = $('#nourGrid');
-    const order = ['el-abd', 'hdb', 'helw-el-sham', 'halwani', 'mena-house', 'badr', 'contact', 'tmg-privado', 'toyota', 'valu', 'didi', 'sprite', 'we-akram',
-      'iwd', 'skydive', 'khufu', 'experience-egypt', 'bos-ya-kbeer', 'nmec', 'mcit'];
-    const list = order.map(id => caseById[id]).filter(c => c && c.grp !== 'co' && !c.mega);
-    D.cases.forEach(c => { if (c.grp !== 'co' && !c.mega && !list.includes(c)) list.push(c); });
-    nourFilter = wireFilters($('#nourFilters'), grid, buildGrid(grid, list, 'nour'));
+    wireFilters($('#nourFilters'), grid, wireGrid(grid));
     initStills();
   }
 
@@ -464,7 +442,7 @@
     const cw = $('#caseWatch'); if (c.vimeo) { cw.href = c.vimeo; cw.hidden = false; } else { cw.hidden = true; cw.removeAttribute('href'); }
     viewer.textContent = '';
     c.imgs.forEach((g, i) => {
-      const f = el('figure', g.h > g.w ? 'is-tall' : null); const im = el('img'); im.src = g.src; im.alt = c.title + ', ' + g.cap; im.loading = i < 2 ? 'eager' : 'lazy'; im.decoding = 'async';
+      const f = el('figure', g.h > g.w ? 'is-tall' : null); const im = el('img'); im.src = ROOT + g.src; im.alt = g.alt || c.title + ', ' + g.cap; im.loading = i < 2 ? 'eager' : 'lazy'; im.decoding = 'async';
       f.append(im, el('figcaption', null, pad(i + 1) + ' · ' + c.title + ' · ' + g.cap)); viewer.appendChild(f);
     });
     viewer.scrollLeft = 0; vCount();
@@ -481,16 +459,12 @@
   const vStep = d => viewer.scrollBy({ left: d * (viewer.clientWidth + 16), behavior: RM ? 'auto' : 'smooth' });
   $('#vPrev').addEventListener('click', () => vStep(-1)); $('#vNext').addEventListener('click', () => vStep(1));
   $('#caseClose').addEventListener('click', closeCase);
-  document.addEventListener('click', e => { const t = e.target.closest('[data-case]'); if (!t) return; e.preventDefault(); openCase(t.dataset.case); });
+  document.addEventListener('click', e => { const t = e.target.closest('[data-case]'); if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openCase(t.dataset.case); });
 
   /* ================= stills: on set strip ================= */
   const lbClose = () => false;
   function initStills() {
     const strip = $('#stripScroll');
-    D.bts.forEach(b => {
-      const f = el('figure', 'frame'); const im = el('img'); im.src = b.src; im.alt = b.title + ', ' + b.cap.toLowerCase(); im.loading = 'lazy'; im.decoding = 'async'; im.width = b.w; im.height = b.h; im.draggable = false;
-      const cap = el('figcaption', 'mono'); cap.appendChild(el('b', null, b.title)); cap.append(b.cap); f.append(im, cap); strip.appendChild(f);
-    });
     $$('#strip .arrow').forEach(a => a.addEventListener('click', () => strip.scrollBy({ left: +a.dataset.dir * strip.clientWidth * .7, behavior: RM ? 'auto' : 'smooth' })));
     (function drag() {
       let down = false, sx = 0, sl = 0;
@@ -502,18 +476,11 @@
   }
 
   /* ================= studio: names ================= */
+  let nextSec = null, nextImg = null;
   function initStudio() {
-    function marquee(box, kicker, names) {
-      const t = el('div', 'mq-track');
-      for (let r = 0; r < 2; r++) {
-        t.appendChild(el('span', 'mq-kicker', kicker));
-        names.forEach((nm, i) => { t.appendChild(i % 3 === 1 ? el('em', null, nm) : el('span', null, nm)); t.appendChild(el('i')); });
-      }
-      box.appendChild(t);
-    }
-    marquee($('#mqClients'), 'Brands', D.clients);
-    marquee($('#mqAgencies'), 'Agencies', D.agencies);
-    marquee($('#mqHouses'), 'Production houses', D.houses);
+    // each strip of names is in the HTML once; a copy makes the loop seamless
+    $$('.names .mq-track').forEach(t => { Array.from(t.children).forEach(x => { const c = x.cloneNode(true); c.setAttribute('aria-hidden', 'true'); t.appendChild(c); }); });
+    nextSec = $('#next'); nextImg = $('#next img');
   }
 
   /* ================= text splitting + reveals ================= */
@@ -529,73 +496,125 @@
       } else if (ch.nodeType === 1) splitWords(ch, idx);
     });
   }
-  $$('[data-split]').forEach(h => { const lbl = h.textContent; h.setAttribute('aria-label', lbl); splitWords(h, { n: 0 }); $$('.wd', h).forEach(w => w.setAttribute('aria-hidden', 'true')); });
-  const mani = $('[data-words]');
-  (function () { const words = mani.textContent.trim().split(/\s+/); mani.setAttribute('aria-label', mani.textContent.trim()); mani.textContent = ''; words.forEach((w, i) => { const s = el('span', 'w', w); s.setAttribute('aria-hidden', 'true'); mani.appendChild(s); if (i < words.length - 1) mani.append(' '); }); })();
-  const maniWords = $$('.w', mani);
+  let mani = null, maniWords = [];
+  function wireText(root) {
+    $$('[data-split]', root).forEach(h => { const lbl = h.textContent; h.setAttribute('aria-label', lbl); splitWords(h, { n: 0 }); $$('.wd', h).forEach(w => w.setAttribute('aria-hidden', 'true')); });
+    const m = $('[data-words]', root); if (!m) return; mani = m;
+    const words = mani.textContent.trim().split(/\s+/); mani.setAttribute('aria-label', mani.textContent.trim()); mani.textContent = ''; words.forEach((w, i) => { const s = el('span', 'w', w); s.setAttribute('aria-hidden', 'true'); mani.appendChild(s); if (i < words.length - 1) mani.append(' '); });
+    maniWords = $$('.w', mani);
+  }
   const revealIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); } }), { threshold: .12, rootMargin: '0px 0px -5% 0px' });
   function watchReveal(e) {
     const sib = $$(':scope > [data-reveal]', e.parentElement); const k = sib.indexOf(e); if (k > 0) e.style.transitionDelay = (Math.min(k, 5) * 0.08) + 's';
     if (RM) e.classList.add('in'); else revealIO.observe(e);
   }
-  $$('[data-reveal]').forEach(watchReveal);
-  $$('[data-split]').forEach(e => RM ? e.classList.add('in') : revealIO.observe(e));
   const countIO = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; countIO.unobserve(e.target);
     const to = +e.target.dataset.count; const t0 = performance.now(); const d = RM ? 1 : 1700;
     (function step(now) { const f = clamp((now - t0) / d, 0, 1); e.target.textContent = Math.round(to * (1 - Math.pow(1 - f, 3))).toLocaleString('en-US') + (f >= 1 ? (e.target.dataset.suffix || '') : ''); if (f < 1) requestAnimationFrame(step); })(t0);
   }), { threshold: .5 });
-  $$('[data-count]').forEach(e => countIO.observe(e));
+  // everything a page needs the first time it is on screen
+  function wireView(root) {
+    wireText(root); initCardFilms(root);
+    $$('[data-reveal]', root).forEach(watchReveal);
+    $$('[data-split]', root).forEach(e => RM ? e.classList.add('in') : revealIO.observe(e));
+    $$('[data-count]', root).forEach(e => countIO.observe(e));
+  }
 
-  /* ================= pages (hash views) ================= */
-  const VIEWS = ['home', 'commercials', 'events', 'nour', 'services', 'studio', 'contact'];
-  const TITLES = { home: 'Cairo Production House | Gentlemen Productions & Co.', commercials: 'Commercials & films · Gentlemen Productions & Co.', events: 'Live events · Gentlemen Productions & Co.', nour: 'Nour Amr’s past work · Gentlemen Productions & Co.', services: 'Services · Gentlemen Productions & Co.', studio: 'Studio · Gentlemen Productions & Co.', contact: 'Contact · Gentlemen Productions & Co.' };
-  const viewEls = Object.fromEntries($$('.view').map(v => [v.dataset.view, v]));
-  const INIT = { home: initHome, commercials: initCommercials, events: initEvents, nour: initNour, studio: initStudio };
-  const inited = {}; const curtain = $('#curtain'); const navLinks = $$('.nav a, .foot-nav a, #mnav a');
-  let current = null, switching = false, pendingFilter = null;
-  function viewFromHash() { const h = decodeURIComponent(location.hash.replace(/^#/, '')); if (!h || h === 'home' || h === 'top') return 'home'; if (h === 'work') return 'commercials'; if (h === 'stills') return 'nour'; return VIEWS.includes(h) ? h : null; }
-  function swap(name, focus) {
-    Object.entries(viewEls).forEach(([k, v]) => { v.hidden = k !== name; });
-    current = name; document.title = TITLES[name];
-    if (!inited[name] && INIT[name]) { inited[name] = true; INIT[name](); }
-    if (pendingFilter && pendingFilter.view === name) { if (pendingFilter.f && adFilter) adFilter(pendingFilter.f); } else if (name === 'commercials' && adFilter) adFilter('all');
+  /* ================= pages ================= */
+  // key = a page's address ("/studio/") on the live site, or its #name in the single-file preview.
+  // The live site loads the next page's HTML, moves its content in under the curtain and changes the address,
+  // so a page keeps its state (the hero film, the scroll position) when you come back to it.
+  const HASHES = { '': 'home', top: 'home', work: 'commercials', stills: 'nour' };
+  const PAGE_RE = /^\/(?:(?:commercials|events|nour-amr|services|studio|contact|filming-in-egypt|questions|work\/[a-z0-9-]+)\/)?$/;
+  const INIT = { home: startHero, commercials: initCommercials, events: () => wireMega($('#evMega'), 'events'), nour: initNour, studio: initStudio, contact: initContact };
+  const mainEl = $('#main'), curtain = $('#curtain'), footEl = $('.foot'), navLinks = $$('.nav a, .foot-nav a, #mnav a');
+  const pages = new Map(); const scrolls = {};
+  let current = null, view = null, switching = false, pendingFilter = null, toned = [];
+  $$('.view', mainEl).forEach(v => pages.set(PATHS ? location.pathname : v.dataset.view, { el: v, name: v.dataset.view, title: v.dataset.title || document.title }));
+  function keyOf(href) {
+    const u = new URL(href, location.href); if (u.origin !== location.origin) return null;
+    if (PATHS) return PAGE_RE.test(u.pathname) ? u.pathname : null;
+    if (u.pathname !== location.pathname) return null;
+    const h = decodeURIComponent(u.hash.slice(1)); const k = HASHES[h] || h; return pages.has(k) ? k : null;
+  }
+  const loading = {};
+  function fetchPage(key) {
+    if (pages.has(key)) return Promise.resolve(pages.get(key));
+    if (!loading[key]) loading[key] = fetch(key).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
+      const doc = new DOMParser().parseFromString(t, 'text/html'); const v = $('#main > .view', doc); if (!v) throw new Error('no page');
+      const rec = { el: document.importNode(v, true), name: v.dataset.view, title: doc.title }; rec.el.hidden = true; mainEl.appendChild(rec.el); pages.set(key, rec); return rec;
+    }).catch(e => { delete loading[key]; throw e; });
+    return loading[key];
+  }
+  function swap(key, o = {}) {
+    const rec = pages.get(key);
+    if (current) scrolls[current] = o.from != null ? o.from : scrollY;
+    pages.forEach((p, k) => { p.el.hidden = k !== key; });
+    current = key; view = rec.name; document.title = rec.title;
+    if (o.push && PATHS) history.pushState(null, '', key + (o.hash || ''));
+    if (!rec.ready) { rec.ready = true; wireView(rec.el); if (INIT[view]) INIT[view](); }
+    if (view === 'commercials' && adFilter) adFilter(pendingFilter || 'all');
     pendingFilter = null;
-    navLinks.forEach(a => { const on = a.getAttribute('href') === '#' + name; a.classList.toggle('is-on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    toTop(); megaLayout(); onScroll();
-    if (focus) { const h = $('h1, .h2', viewEls[name]); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+    navLinks.forEach(a => { const on = keyOf(a.href) === key; a.classList.toggle('is-on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    toned = $$('[data-tone]', rec.el).concat(footEl);
+    megaLayout();
+    const at = o.hash && document.getElementById(decodeURIComponent(o.hash.slice(1)));
+    if (at) at.scrollIntoView({ behavior: 'instant' }); else if (o.back && scrolls[key]) window.scrollTo({ top: scrolls[key], behavior: 'instant' }); else if (!o.first || !location.hash) toTop();
+    onScroll();
+    if (o.focus) { const h = $('h1, .h2', rec.el); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
   }
-  function show(name, animate) {
+  function show(key, o = {}) {
     if (switching) return;
-    if (name === current) { window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); return; }
-    if (!animate || RM) { swap(name, animate); return; }
+    if (key === current) { window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); return; }
+    const from = scrollY; const got = fetchPage(key); const lost = () => { location.href = key; };
+    const opts = Object.assign({ focus: true, from }, o);
+    if (RM) { got.then(() => swap(key, opts), lost); return; }
     switching = true; curtain.classList.add('in');
-    setTimeout(() => {
-      swap(name, true); curtain.classList.remove('in'); curtain.classList.add('out');
-      setTimeout(() => { curtain.classList.remove('out'); switching = false; }, 640);
-    }, 500);
+    Promise.all([got, new Promise(r => setTimeout(r, 500))]).then(() => {
+      swap(key, opts); curtain.classList.remove('in'); curtain.classList.add('out');
+      setTimeout(() => { curtain.classList.remove('out'); switching = false; if (PATHS && keyOf(location.href) !== current) show(keyOf(location.href) || current, { back: true }); }, 640);
+    }, lost);
   }
-  addEventListener('hashchange', () => { const v = viewFromHash(); if (!v) return; if (caseOpen) closeCase(); lbClose(); show(v, true); });
+  if (PATHS) {
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* old browsers */ }
+    addEventListener('popstate', () => {
+      const k = keyOf(location.href); if (!k) { location.reload(); return; }
+      if (caseOpen) closeCase(); if (k !== current) show(k, { back: true, hash: location.hash });
+    });
+    // fetch a page as soon as the pointer or finger reaches its link
+    ['pointerover', 'touchstart'].forEach(t => document.addEventListener(t, e => {
+      const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.dataset.case || a.target === '_blank') return;
+      const k = keyOf(a.href); if (k && !pages.has(k)) fetchPage(k).catch(() => {});
+    }, { passive: true }));
+  } else addEventListener('hashchange', () => { const k = keyOf(location.href); if (!k) return; if (caseOpen) closeCase(); if (k !== current) show(k); });
   document.addEventListener('click', e => {
-    const a = e.target.closest('a[href^="#"]'); if (!a || a.dataset.case) return;
-    const v = a.getAttribute('href').slice(1) || 'home';
-    if (a.dataset.f) pendingFilter = { view: v, f: a.dataset.f };
-    if ((v === current || (v === 'home' && current === 'home')) && VIEWS.includes(v)) { e.preventDefault(); if (!$('#mnav').hidden) toggleMenu(false); show(v, true); }
+    const a = e.target.closest('a[href]');
+    if (!a || a.dataset.case || a.target === '_blank' || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const k = keyOf(a.href); if (!k) return;
+    const hash = PATHS ? new URL(a.href).hash : '';
+    if (hash && k === current) return; // a link within the page
+    pendingFilter = a.dataset.f || null;
+    if (PATHS) { e.preventDefault(); if (!mnav.hidden) toggleMenu(false); show(k, { push: true, hash }); }
+    else if (k === current) { e.preventDefault(); if (!mnav.hidden) toggleMenu(false); show(k); }
   });
 
   /* ================= scroll-driven bits ================= */
   const head = $('#head'); let lastY = scrollY;
-  const toned = $$('[data-tone]');
-  const nextSec = $('#next'), nextImg = $('#next img'), footWord = $('.foot-word span');
+  const footWord = $('.foot-word span');
   function onScroll() {
     const y = scrollY;
     if (!caseOpen) head.classList.toggle('hide', y > lastY && y > 200);
-    head.classList.toggle('solid', y > 40); lastY = y;
+    // over the home film the bar starts clear (logo on the picture) and darkens as the page scrolls
+    const st = view === 'home' ? $('#stage') : null;
+    if (st && st.offsetHeight) { const k = clamp(y / (st.offsetHeight * .55), 0, 1); head.style.setProperty('--hd', k.toFixed(3)); head.classList.toggle('prog', k < 1); head.classList.toggle('solid', k >= 1); }
+    else { head.classList.remove('prog'); head.classList.toggle('solid', y > 40); }
+    lastY = y;
     let th = 'dark'; for (const s of toned) { const r = s.getBoundingClientRect(); if (r.height && r.top <= 40 && r.bottom > 40) { th = s.dataset.tone; break; } }
     head.classList.toggle('on-light', th === 'light');
     megaScroll();
-    if (current === 'home' && !RM) { const r = mani.getBoundingClientRect(); const pr = clamp((innerHeight * .85 - r.top) / (r.height + innerHeight * .35), 0, 1); const lit = Math.round(pr * maniWords.length); maniWords.forEach((w, i) => w.classList.toggle('lit', i < lit)); }
-    if (current === 'studio') {
+    if (view === 'home' && mani && !RM) { const r = mani.getBoundingClientRect(); const pr = clamp((innerHeight * .85 - r.top) / (r.height + innerHeight * .35), 0, 1); const lit = Math.round(pr * maniWords.length); maniWords.forEach((w, i) => w.classList.toggle('lit', i < lit)); }
+    if (view === 'studio' && nextSec) {
       const r = nextSec.getBoundingClientRect(); const pr = clamp((innerHeight - r.top) / (innerHeight + r.height), 0, 1);
       nextSec.style.setProperty('--bar', RM ? '12vh' : (50 - 38 * clamp(pr * 2, 0, 1)) + 'vh');
       if (!RM) nextImg.style.transform = 'translate3d(0,' + ((pr - .5) * -12) + '%,0)';
@@ -620,7 +639,6 @@
   /* ================= cursor ================= */
   if (FINE && !RM) {
     body.classList.add('has-cursor');
-    $('#stage').dataset.cursor = 'Drag';
     const cur = $('.cursor'), dot = $('.cursor-dot'), ring = $('.cursor-ring'), lab = $('.cursor-label');
     let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my;
     addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)'; }, { passive: true });
@@ -637,6 +655,7 @@
 
   /* ================= contact ================= */
   const MAIL = 'info@gentlemenproductions.co';
+  function initContact() {
   $('#copyMail').addEventListener('click', async e => {
     const b = e.currentTarget; let ok = false;
     try { await navigator.clipboard.writeText(MAIL); ok = true; } catch (err) {
@@ -654,8 +673,9 @@
     try { const a = el('a'); a.href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyTxt); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); } catch (err) { /* sandboxed */ }
     note.textContent = 'Thank you, ' + name + '. Your email app should open with the brief. If it does not, write to ' + MAIL + '.';
   });
+  }
 
   /* ================= go ================= */
-  swap(viewFromHash() || 'home', false);
-  runLoader(heroAPI.first);
+  swap(PATHS ? location.pathname : keyOf(location.href) || 'home', { first: true });
+  runLoader(heroFirst, view !== 'home');
 })();
