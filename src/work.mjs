@@ -22,6 +22,14 @@ export default {
     facts: [['Client', 'Nadec'], ['Type', 'TV commercial'], ['Market', 'Saudi Arabia'], ['Director', 'Karim El Shafei'], ['Director of photography', 'Moaz Abbas'], ['Producer', 'Nour Amr'], ['Line producer', 'Rolan Azmi']],
     film: { date: '2026-03-05', secs: 106 }
   },
+  'gl-vodafone': {
+    name: 'GL Capital × Vodafone × Red Bull brand promo',
+    title: 'GL Capital × Vodafone × Red Bull, Brand Promo',
+    desc: 'A 39-second brand promo made as a three-way collaboration between GL Capital, Vodafone and Red Bull, produced by Gentlemen Productions & Co.',
+    text: ['A 39-second brand promo made as a three-way collaboration between GL Capital, Vodafone and Red Bull.'],
+    facts: [['Brands', 'GL Capital, Vodafone, Red Bull'], ['Type', 'Brand promo']],
+    film: { date: '2026-12-24', secs: 39 }
+  },
   'finish-bosch': {
     name: 'Finish × Bosch commercial',
     title: 'Finish × Bosch Commercial',
