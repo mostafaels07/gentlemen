@@ -956,10 +956,22 @@ a.open-btn{text-decoration:none;color:inherit}
     linear-gradient(to top,rgba(13,13,13,.9) 0,rgba(13,13,13,.72) 30%,rgba(13,13,13,.36) 50%,rgba(13,13,13,0) 68%)}
 }
 
-/* v7e phones: the Arabic line moves up into the space under the reel, a little bigger (Mostafa, 26 Dec) */
+
+/* v7f the hero has several films again, the showreel first (Mostafa, 26 Dec). Same light top shade as the reel, so the
+   clear top bar reads over every film; on phones the headline sits on the lower part of the film and the strip of
+   films follows under it */
+.reel-open[hidden]{display:none}
+.hero:not(.hero--reel) .stage-shade{background:linear-gradient(to bottom,rgba(13,13,13,.34) 0,rgba(13,13,13,0) 16%),
+  linear-gradient(to top,rgba(13,13,13,.9) 0,rgba(13,13,13,.62) 24%,rgba(13,13,13,.2) 46%,rgba(13,13,13,0) 62%),
+  linear-gradient(to right,rgba(13,13,13,.35) 0,rgba(13,13,13,0) 50%)}
 @media (max-width:820px){
-  .intro{padding-top:clamp(34px,5vh,52px)}
-  .intro .wrap{display:flex;flex-direction:column}
-  .intro .mani-ar{order:-1;font-size:min(9vw,44px);line-height:1.45;margin:0 0 clamp(26px,4vh,40px)}
-  .intro .mani-ar>span{display:block}
+  .hero:not(.hero--reel) .stage-cap{display:none}
+  .hero:not(.hero--reel) .hero-ui{padding-top:18px}
+  .intro{padding-top:clamp(52px,8vh,72px)}
+  .hero:not(.hero--reel) .hero-copy{position:absolute;left:var(--pad);right:var(--pad);bottom:100%;padding:0 0 22px;order:0}
+  .hero:not(.hero--reel) .hero-copy .kicker{margin-bottom:10px}
+  .hero:not(.hero--reel) .hero-title{font-size:clamp(46px,13vw,84px)}
+  .hero:not(.hero--reel) .hero-sub{margin-top:12px;max-width:34ch;font-size:16px;line-height:1.45}
+  .hero:not(.hero--reel) .stage-shade{background:linear-gradient(to bottom,rgba(13,13,13,.34) 0,rgba(13,13,13,0) 16%),
+    linear-gradient(to top,rgba(13,13,13,.9) 0,rgba(13,13,13,.72) 30%,rgba(13,13,13,.36) 50%,rgba(13,13,13,0) 68%)}
 }

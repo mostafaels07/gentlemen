@@ -58,7 +58,7 @@
     return vmLib;
   }
   function Vim(s, v) {
-    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0, looping = false;
+    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0, looping = false, resumeAt = 0;
     function size() {
       if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
       const c = v.c && v.c > av ? v.c : av;
@@ -79,7 +79,7 @@
     function make(at) {
       ifr = el('iframe', 'vm'); ifr.title = s.f.getAttribute('aria-label') || ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
       ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
-      ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1` + ((at || v.t) ? `#t=${at || v.t}s` : '');
+      ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1` + ((at || resumeAt || v.t) ? `#t=${at || resumeAt || v.t}s` : '');
       s.f.appendChild(ifr); size(); const me = ifr;
       if (VMDEBUG) ifr.classList.add('on');
       vimeoLib().then(V => {
@@ -104,7 +104,7 @@
       pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
       warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')), progress: () => pct,
       // take the player away (cards far off screen), so a phone never holds more than a few films at once
-      drop() { if (!ifr) return; const f = ifr; want = false; if (pl) pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; pct = 0; looping = false; },
+      drop() { if (!ifr) return; const f = ifr; want = false; if (last > 1 && !(v.end && last >= v.end - 1)) resumeAt = Math.floor(last); if (pl) pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; pct = 0; looping = false; },
       rewind() {},
       // watchdog for a film on screen that stops moving. Short buffering (under 3 s) is left alone. After 3 s: ask it to
       // play; after 6 s step just past the stuck spot (a stuck stream starts fetching again); after 12 s make a fresh player
@@ -137,9 +137,10 @@
 
   let heroFirst = Promise.resolve();
   function startHero() {
-    const H = D.hero, n = H.length;
-    const heroEl = $('#hero'), stage = $('#stage'), slidesEl = $('#slides');
     const PORTRAIT = '(orientation: portrait) and (max-width: 900px)';
+    // tall: a vertical phone film, shown only on a phone held upright (on a wide screen it would be cut to a thin strip)
+    const H = D.hero.filter(h => !h.tall || matchMedia(PORTRAIT).matches), n = H.length;
+    const heroEl = $('#hero'), stage = $('#stage'), slidesEl = $('#slides');
     const SLIDE_MS = 8750, DUR = 1250, C = 131.95;
     const ring = $('#ring'), playBtn = $('#playBtn'), idxList = $('#reelIndex');
     // one film (the showreel) = reel mode: no slides to step through, the ring shows how far the film has played
@@ -227,6 +228,7 @@
 
     function setUI(k) {
       txt('cntI', pad(k + 1));
+      const ob = document.getElementById('openBtn'); if (ob) ob.hidden = !H[k].case;
       txt('capN', pad(k + 1) + ' / ' + pad(n)); txt('capT', H[k].title); txt('capM', H[k].meta);
       items.forEach((b, j) => b.setAttribute('aria-current', j === k ? 'true' : 'false'));
       const li = items[k] && items[k].parentElement;
@@ -311,15 +313,16 @@
     (function loop(now) {
       const dt = Math.min(100, now - last); last = now;
       if (!REEL && playing && visible && !hoverUI && !busy && !dragging && !document.hidden && !body.classList.contains('is-loading')) {
-        elapsed += dt; if (elapsed >= SLIDE_MS) { elapsed = 0; next(); }
+        elapsed += dt; if (elapsed >= (H[idx].ms || SLIDE_MS)) { elapsed = 0; next(); }
       }
-      const pr = REEL ? (slides[0].mo ? slides[0].mo.progress() : 0) : elapsed / SLIDE_MS;
+      const pr = REEL ? (slides[0].mo ? slides[0].mo.progress() : 0) : elapsed / (H[idx].ms || SLIDE_MS);
       ring.style.strokeDashoffset = (C * (1 - clamp(pr, 0, 1))).toFixed(2);
       const moOK = !held && visible && !document.hidden;
       for (const s of slides) if (s.mo) {
         if (moOK && (s.f.classList.contains('is-cur') || s.f.classList.contains('is-in'))) { s.mo.start(); s.mo.tick(dt); } else s.mo.pause();
       }
       const cur = slides[idx], nx = slides[(idx + 1) % n];
+      if (!busy) for (const s of slides) if (s.mo && s.mo.drop && s !== cur && s !== nx && !s.f.classList.contains('is-in')) s.mo.drop();
       if (moOK && nx.mo && (!cur.mo || cur.mo.live())) nx.mo.warm();
       requestAnimationFrame(loop);
     })(last);
