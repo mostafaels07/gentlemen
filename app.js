@@ -47,7 +47,8 @@
   /* ================= hero showreel ================= */
   // ---- Vimeo's own player, embedded in the hero and in the home project cards (background mode: muted, looping, no controls).
   // It sits over the still and fades in once Vimeo's player API reports the film playing, so a slow or
-  // blocked player never shows a black box. Sized like object-fit: cover; v.c trims burnt-in letterbox bars.
+  // blocked player never shows a black box. Sized like object-fit: cover; v.c trims burnt-in letterbox bars
+  // (v.c = the widest picture shape in the film, so one fixed zoom hides every bar). v.end: loop back there.
   // Add ?vmdebug=1 to the address to show the player at once (to see what Vimeo itself displays).
   const VMDEBUG = /[?&]vmdebug/.test(location.search);
   let vmLib = null;
@@ -57,10 +58,10 @@
     return vmLib;
   }
   function Vim(s, v) {
-    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0;
+    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0, looping = false;
     function size() {
       if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
-      const c = v.c && Math.abs(av - 16 / 9) < .03 ? v.c : av;
+      const c = v.c && v.c > av ? v.c : av;
       const soft = v.pz && sw / sh < 1;
       const W = Math.max(sw, sh * c * (soft ? v.pz : 1));
       ifr.classList.toggle('fade', !!soft);
@@ -79,7 +80,13 @@
       vimeoLib().then(V => {
         if (ifr !== me) return; // dropped before Vimeo's script arrived
         pl = new V.Player(ifr);
-        pl.on('timeupdate', d => { if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; } if (d.percent != null) pct = d.percent; if (d.seconds > .05) show(); });
+        pl.on('timeupdate', d => {
+          if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; }
+          if (v.end) pct = Math.min(1, d.seconds / v.end); else if (d.percent != null) pct = d.percent;
+          if (d.seconds > .05) show();
+          // the reel ends on titles: go back to the start at v.end instead of playing them
+          if (v.end && d.seconds >= v.end && !looping) { looping = true; pl.setCurrentTime(v.t || 0).then(() => want && pl.play()).catch(() => {}).then(() => { looping = false; }); }
+        });
         pl.on('play', show); pl.on('playing', show);
         Promise.all([pl.getVideoWidth(), pl.getVideoHeight()]).then(([w, h]) => { if (w && h) { av = w / h; size(); } }).catch(() => {});
         (want ? pl.play() : pl.pause()).catch(() => {});
@@ -92,7 +99,7 @@
       pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
       warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')), progress: () => pct,
       // take the player away (cards far off screen), so a phone never holds more than a few films at once
-      drop() { if (!ifr) return; const f = ifr; want = false; if (pl) pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; pct = 0; },
+      drop() { if (!ifr) return; const f = ifr; want = false; if (pl) pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; pct = 0; looping = false; },
       rewind() {},
       // watchdog: if the film on screen stops moving for 1.5 s, ask it to play again; if that
       // doesn't help, step it forward a fraction of a second (gets a stuck stream going again)
@@ -596,7 +603,11 @@
   function onScroll() {
     const y = scrollY;
     if (!caseOpen) head.classList.toggle('hide', y > lastY && y > 200);
-    head.classList.toggle('solid', y > 40); lastY = y;
+    // over the home film the bar starts clear (logo on the picture) and darkens as the page scrolls
+    const st = view === 'home' ? $('#stage') : null;
+    if (st && st.offsetHeight) { const k = clamp(y / (st.offsetHeight * .55), 0, 1); head.style.setProperty('--hd', k.toFixed(3)); head.classList.toggle('prog', k < 1); head.classList.toggle('solid', k >= 1); }
+    else { head.classList.remove('prog'); head.classList.toggle('solid', y > 40); }
+    lastY = y;
     let th = 'dark'; for (const s of toned) { const r = s.getBoundingClientRect(); if (r.height && r.top <= 40 && r.bottom > 40) { th = s.dataset.tone; break; } }
     head.classList.toggle('on-light', th === 'light');
     megaScroll();
