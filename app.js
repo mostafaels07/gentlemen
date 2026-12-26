@@ -58,7 +58,7 @@
     return vmLib;
   }
   function Vim(s, v) {
-    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0, looping = false, resumeAt = 0, wait = 0, tries = 0;
+    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0, looping = false, resumeAt = 0, wait = 0, tries = 0, kick = 0, loaded = false, buffering = false, failed = false;
     function size() {
       if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
       const c = v.c && v.c > av ? v.c : av;
@@ -84,7 +84,10 @@
       if (VMDEBUG) ifr.classList.add('on');
       vimeoLib().then(V => {
         if (ifr !== me) return; // dropped before Vimeo's script arrived
-        pl = new V.Player(ifr);
+        pl = new V.Player(ifr); loaded = buffering = failed = false;
+        // what Vimeo's player says it is doing, so the watchdog never restarts a film that is only loading
+        pl.on('loaded', () => { loaded = true; }); pl.on('error', () => { failed = true; });
+        pl.on('bufferstart', () => { buffering = true; }); pl.on('bufferend', () => { buffering = false; });
         pl.on('timeupdate', d => {
           if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; tries = 0; }
           if (v.end) pct = Math.min(1, d.seconds / v.end); else if (d.percent != null) pct = d.percent;
@@ -97,11 +100,11 @@
         (want ? pl.play() : pl.pause()).catch(() => {});
       }).catch(() => {});
     }
-    function remake(at) { const f = ifr; if (pl) pl.destroy().catch(() => {}); if (f) f.remove(); ifr = null; pl = null; last = -1; nudges = 0; stall = 0; wait = 0; make(at); }
+    function remake(at) { const f = ifr; if (pl) pl.destroy().catch(() => {}); if (f) f.remove(); ifr = null; pl = null; last = -1; nudges = 0; stall = 0; wait = 0; kick = 0; make(at); }
     addEventListener('resize', size); addEventListener('pageshow', size);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) size(); });
     return {
-      start() { if (!ifr) make(); size(); if (!want) { want = true; stall = 0; wait = 0; if (pl) pl.play().catch(() => {}); } },
+      start() { if (!ifr) make(); size(); if (!want) { want = true; stall = 0; wait = 0; kick = 0; if (pl) pl.play().catch(() => {}); } },
       pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
       warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')), progress: () => pct,
       // take the player away (cards far off screen), so a phone never holds more than a few films at once
@@ -110,12 +113,21 @@
       // watchdog for a film on screen that stops moving. Short buffering (under 3 s) is left alone. After 3 s: ask it to
       // play; after 6 s step just past the stuck spot (a stuck stream starts fetching again); after 12 s make a fresh player
       // at that point. Seen on phones: the reel froze for good a few seconds in, with the button still showing pause.
-      // A film that never starts (no picture after 9 s) gets a fresh player, twice at most; until then the still shows.
+      // Before the first picture: a film that is loading is left alone (restarting it would only start the wait again).
+      // If the player has loaded but sits paused, it is asked to play every 3 s; only a player that reported an error,
+      // or never loaded at all in 15 s, is replaced (twice at most). Until then the still shows.
+      // While Vimeo says it is buffering, it gets 8 s at a time instead of 3, and is never moved forward.
       tick(dt) {
         if (!want || !ifr) return;
-        if (last < 0) { wait += dt; if (wait > 9000 && tries < 2) { tries++; remake(resumeAt || v.t || 0); } return; }
-        if (!pl) return; stall += dt; if (stall < 3000) return; stall = 0; nudges++;
-        if (nudges >= 4) { remake(Math.floor(last + 1)); return; }
+        if (last < 0) {
+          wait += dt;
+          if ((failed || (!loaded && wait > 15000)) && tries < 2) { tries++; remake(resumeAt || v.t || 0); return; }
+          if (pl && loaded && !buffering && wait - kick > 3000) { kick = wait; pl.getPaused().then(p => { if (p) return pl.play(); }).catch(() => {}); }
+          return;
+        }
+        if (!pl) return; stall += dt; if (stall < (buffering ? 8000 : 3000)) return; stall = 0; nudges++;
+        if (nudges >= (buffering ? 3 : 4)) { remake(Math.floor(last + 1)); return; }
+        if (buffering) { pl.play().catch(() => {}); return; }
         pl.getPaused().then(p => {
           if (p || nudges < 2) return pl.play();
           return pl.getCurrentTime().then(t => pl.setCurrentTime(t + .4 * nudges)).then(() => pl.play());
@@ -205,7 +217,7 @@
       const pic = el('picture'); const src = el('source'); src.media = PORTRAIT; src.sizes = '100vw';
       const im = el('img'); im.alt = h.alt; im.sizes = '100vw'; im.decoding = 'async'; im.draggable = false;
       pic.append(src, im); f.appendChild(pic); slidesEl.appendChild(f);
-      const s = { f, im, src, ready: null };
+      const s = { f, im, src, ready: null, keep: !!h.keep };
       if (h.vm && !RM) s.mo = Vim(s, h.vm); else if (h.mo && !RM) s.mo = Motion(s, h.mo);
       return s;
     });
@@ -230,7 +242,7 @@
     });
 
     let idx = 0, anim = 0, busy = false, pending = -1;
-    let playing = !RM, hoverUI = false, visible = true, dragging = false, elapsed = 0;
+    let playing = !RM, hoverUI = false, visible = true, dragging = false, elapsed = 0, waitLive = 0;
 
     function setUI(k) {
       txt('cntI', pad(k + 1));
@@ -258,7 +270,7 @@
       const A = slides[from], B = slides[to];
       A.f.classList.remove('is-cur', 'is-in', 'kb'); clear(A);
       B.f.classList.add('is-cur'); B.f.classList.remove('is-in'); clear(B);
-      idx = to; busy = false; elapsed = 0;
+      idx = to; busy = false; elapsed = 0; waitLive = 0;
       load((to + 1) % n); load((to - 1 + n) % n);
     }
     function revert(from, to) {
@@ -319,7 +331,9 @@
     (function loop(now) {
       const dt = Math.min(100, now - last); last = now;
       if (!REEL && playing && visible && !hoverUI && !busy && !dragging && !document.hidden && !body.classList.contains('is-loading')) {
-        elapsed += dt; if (elapsed >= (H[idx].ms || SLIDE_MS)) { elapsed = 0; next(); }
+        const cm = slides[idx].mo;
+        if (cm && !held && !cm.live() && waitLive < 20000) waitLive += dt; // its film hasn't appeared yet: keep the slide up (20 s at most)
+        else { elapsed += dt; if (elapsed >= (H[idx].ms || SLIDE_MS)) { elapsed = 0; waitLive = 0; next(); } }
       }
       const pr = REEL ? (slides[0].mo ? slides[0].mo.progress() : 0) : elapsed / (H[idx].ms || SLIDE_MS);
       ring.style.strokeDashoffset = (C * (1 - clamp(pr, 0, 1))).toFixed(2);
@@ -328,7 +342,7 @@
         if (moOK && (s.f.classList.contains('is-cur') || s.f.classList.contains('is-in'))) { s.mo.start(); s.mo.tick(dt); } else s.mo.pause();
       }
       const cur = slides[idx], nx = slides[(idx + 1) % n];
-      if (!busy) for (const s of slides) if (s.mo && s.mo.drop && s !== cur && s !== nx && !s.f.classList.contains('is-in')) s.mo.drop();
+      if (!busy) for (const s of slides) if (s.mo && s.mo.drop && !s.keep && s !== cur && s !== nx && !s.f.classList.contains('is-in')) s.mo.drop();
       if (moOK && nx.mo && (!cur.mo || cur.mo.live())) nx.mo.warm();
       requestAnimationFrame(loop);
     })(last);
