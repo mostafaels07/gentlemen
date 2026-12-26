@@ -1,11 +1,10 @@
 <div class="view" data-view="home">
 
-<!-- HERO SHOWREEL -->
-<section class="hero" id="hero" data-tone="dark" aria-roledescription="carousel" aria-label="Showreel">
+<!-- HERO: THE SHOWREEL, SILENT, NO LINK -->
+<section class="hero hero--reel" id="hero" data-tone="dark" aria-label="Showreel">
   <div class="stage" id="stage">
     <div class="slides" id="slides" aria-live="off"></div>
     <div class="stage-shade" aria-hidden="true"></div>
-    <p class="stage-cap" id="stageCap" aria-hidden="true"><span class="cap-n mono" id="capN">01</span><span class="cap-t" id="capT"></span><span class="cap-m mono" id="capM"></span></p>
   </div>
 
   <div class="hero-ui">
@@ -24,12 +23,7 @@
           <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="21"/><circle class="ring" id="ring" cx="24" cy="24" r="21"/></svg>
           <span class="ico ico-pause" aria-hidden="true"><i></i><i></i></span><span class="ico ico-play" aria-hidden="true"></span>
         </button>
-        <button class="rbtn" id="prevBtn" type="button" aria-label="Previous frame" data-cursor="Back">&larr;</button>
-        <p class="reel-count mono" aria-hidden="true"><b id="cntI">01</b><span>/</span><span id="cntN">06</span></p>
-        <button class="rbtn" id="nextBtn" type="button" aria-label="Next frame" data-cursor="Next">&rarr;</button>
-        <button class="reel-open mono" id="openBtn" type="button" data-cursor="Open">View the work <span aria-hidden="true">↗</span></button>
       </div>
-      <ol class="reel-index" id="reelIndex" aria-label="Choose a frame"></ol>
     </div>
   </div>
 </section>

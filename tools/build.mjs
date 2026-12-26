@@ -46,7 +46,7 @@ function featured() {
   return D.featured.filter(f => byId[f.case]).map((f, i, all) => {
     const c = byId[f.case];
     return `
-      <a class="sel-card" href="${caseHref(c, 'commercials')}" data-case="${c.id}" data-cursor="Open" data-reveal aria-label="${esc(c.title)}. ${esc(f.role)}. Open the case"><div class="sc-media"><img src="img/c2/${f.img}-800.webp" srcset="img/c2/${f.img}-800.webp 800w, img/c2/${f.img}-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="${esc(f.alt || c.title + ', film still')}" loading="lazy" decoding="async"><span class="sc-kind mono">${CAT[c.cat]}</span><span class="sc-n mono">${pad(i + 1)} / ${pad(all.length)}</span></div><div class="sc-body"><h3>${esc(c.title)}</h3><p class="sc-role"><b>${esc(f.role)}</b><span class="mono">${esc(f.w)}</span></p></div></a>`;
+      <a class="sel-card" href="${caseHref(c, 'commercials')}" data-case="${c.id}" data-cursor="Open" data-reveal aria-label="${esc(c.title)}. ${esc(f.role)}. Open the case"><div class="sc-media"${f.vm ? ` data-vm="${f.vm.id}"${f.vm.c ? ` data-vc="${f.vm.c}"` : ''}${f.vm.t ? ` data-vt="${f.vm.t}"` : ''}` : ''}><img src="img/c2/${f.img}-800.webp" srcset="img/c2/${f.img}-800.webp 800w, img/c2/${f.img}-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="${esc(f.alt || c.title + ', film still')}" loading="lazy" decoding="async"><span class="sc-kind mono">${CAT[c.cat]}</span><span class="sc-n mono">${pad(i + 1)} / ${pad(all.length)}</span></div><div class="sc-body"><h3>${esc(c.title)}</h3><p class="sc-role"><b>${esc(f.role)}</b><span class="mono">${esc(f.w)}</span></p></div></a>`;
   }).join('') + '\n    ';
 }
 const PATTERN = [' w8', ' tall', '', '', '', ' w6', ' w6'];

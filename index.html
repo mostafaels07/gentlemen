@@ -192,15 +192,15 @@
 <link rel="preconnect" href="https://f.vimeocdn.com">
 <link rel="preconnect" href="https://i.vimeocdn.com">
 <link rel="preconnect" href="https://vod-adaptive-ak.vimeocdn.com" crossorigin>
-<link rel="preload" as="image" media="(orientation: portrait) and (max-width: 900px)" imagesrcset="/img/h3/monte-p720.webp 720w, /img/h3/monte-p1080.webp 1080w" imagesizes="100vw" fetchpriority="high">
-<link rel="preload" as="image" media="not all and (orientation: portrait) and (max-width: 900px)" imagesrcset="/img/h3/monte-1280.webp 1280w, /img/h3/monte-1920.webp 1920w, /img/h3/monte-2560.webp 2560w" imagesizes="100vw" fetchpriority="high">
+<link rel="preload" as="image" media="(orientation: portrait) and (max-width: 900px)" imagesrcset="/img/h3/reel-p720.webp 720w, /img/h3/reel-p1080.webp 1080w" imagesizes="100vw" fetchpriority="high">
+<link rel="preload" as="image" media="not all and (orientation: portrait) and (max-width: 900px)" imagesrcset="/img/h3/reel-1280.webp 1280w, /img/h3/reel-1920.webp 1920w, /img/h3/reel-2560.webp 2560w" imagesizes="100vw" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Alexandria:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
-<link rel="stylesheet" href="/styles.css?v=90e6f20a">
+<link rel="stylesheet" href="/styles.css?v=e83ba4d6">
 <noscript><style>.loader{display:none}body.is-loading{overflow:auto}[data-reveal]{opacity:1;transform:none}</style></noscript>
 </head>
 <body class="is-loading">
@@ -243,12 +243,11 @@
 <main id="main">
 <div class="view" data-view="home">
 
-<!-- HERO SHOWREEL -->
-<section class="hero" id="hero" data-tone="dark" aria-roledescription="carousel" aria-label="Showreel">
+<!-- HERO: THE SHOWREEL, SILENT, NO LINK -->
+<section class="hero hero--reel" id="hero" data-tone="dark" aria-label="Showreel">
   <div class="stage" id="stage">
     <div class="slides" id="slides" aria-live="off"></div>
     <div class="stage-shade" aria-hidden="true"></div>
-    <p class="stage-cap" id="stageCap" aria-hidden="true"><span class="cap-n mono" id="capN">01</span><span class="cap-t" id="capT"></span><span class="cap-m mono" id="capM"></span></p>
   </div>
 
   <div class="hero-ui">
@@ -267,12 +266,7 @@
           <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="ring-bg" cx="24" cy="24" r="21"/><circle class="ring" id="ring" cx="24" cy="24" r="21"/></svg>
           <span class="ico ico-pause" aria-hidden="true"><i></i><i></i></span><span class="ico ico-play" aria-hidden="true"></span>
         </button>
-        <button class="rbtn" id="prevBtn" type="button" aria-label="Previous frame" data-cursor="Back">&larr;</button>
-        <p class="reel-count mono" aria-hidden="true"><b id="cntI">01</b><span>/</span><span id="cntN">06</span></p>
-        <button class="rbtn" id="nextBtn" type="button" aria-label="Next frame" data-cursor="Next">&rarr;</button>
-        <button class="reel-open mono" id="openBtn" type="button" data-cursor="Open">View the work <span aria-hidden="true">↗</span></button>
       </div>
-      <ol class="reel-index" id="reelIndex" aria-label="Choose a frame"></ol>
     </div>
   </div>
 </section>
@@ -298,12 +292,13 @@
       <a class="more mono" href="/commercials/" data-cursor="Go">All our work <span aria-hidden="true">→</span></a>
     </div>
     <div class="sel-grid" id="selGrid">
-      <a class="sel-card" href="/work/finish-bosch/" data-case="finish-bosch" data-cursor="Open" data-reveal aria-label="Finish × Bosch. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media"><img src="/img/c2/finish-800.webp" srcset="/img/c2/finish-800.webp 800w, /img/c2/finish-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A woman loads a dishwasher in a bright kitchen, from the Finish × Bosch commercial" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">01 / 06</span></div><div class="sc-body"><h3>Finish × Bosch</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">Commercial</span></p></div></a>
-      <a class="sel-card" href="/work/marakez-district-5/" data-case="district-5" data-cursor="Open" data-reveal aria-label="Marakez · District 5. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media"><img src="/img/c2/d5-800.webp" srcset="/img/c2/d5-800.webp 800w, /img/c2/d5-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A woman carries shopping bags through a sunlit arcade, from the District 5 film" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">02 / 06</span></div><div class="sc-body"><h3>Marakez · District 5</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">For Marakez · Co-produced with Digitent</span></p></div></a>
-      <a class="sel-card" href="/work/barns/" data-case="barns" data-cursor="Open" data-reveal aria-label="Barns. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media"><img src="/img/c2/barns17-800.webp" srcset="/img/c2/barns17-800.webp 800w, /img/c2/barns17-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A young gamer in a headset under blue light, from a Barns commercial" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">03 / 06</span></div><div class="sc-body"><h3>Barns</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">Commercial · Saudi Arabia</span></p></div></a>
-      <a class="sel-card" href="/work/il-monte-galala/" data-case="il-monte-galala" data-cursor="Open" data-reveal aria-label="Il Monte Galala. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media"><img src="/img/c2/monte-800.webp" srcset="/img/c2/monte-800.webp 800w, /img/c2/monte-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A woman paints at an easel in a bright room, from the Il Monte Galala film" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">04 / 06</span></div><div class="sc-body"><h3>Il Monte Galala</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">For Tatweer Misr · Co-produced with Digitent</span></p></div></a>
-      <a class="sel-card" href="/work/asar-ministry-of-hajj-and-umrah/" data-case="asar" data-cursor="Open" data-reveal aria-label="Asar · Ministry of Hajj and Umrah. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media"><img src="/img/c2/asar-800.webp" srcset="/img/c2/asar-800.webp 800w, /img/c2/asar-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A woman prays with prayer beads in her hands, from the Asar film" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">05 / 06</span></div><div class="sc-body"><h3>Asar · Ministry of Hajj and Umrah</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">Campaign film · Makkah</span></p></div></a>
-      <a class="sel-card" href="/work/majhool/" data-case="majhool" data-cursor="Open" data-reveal aria-label="Majhool. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media"><img src="/img/c2/majhool-800.webp" srcset="/img/c2/majhool-800.webp 800w, /img/c2/majhool-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="An old man in a red headscarf beside a young man, from the short film Majhool" loading="lazy" decoding="async"><span class="sc-kind mono">Film</span><span class="sc-n mono">06 / 06</span></div><div class="sc-body"><h3>Majhool</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">Short film · Co-produced with Raseef Studio / Last Phase</span></p></div></a>
+      <a class="sel-card" href="/work/finish-bosch/" data-case="finish-bosch" data-cursor="Open" data-reveal aria-label="Finish × Bosch. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media" data-vm="1032781715"><img src="/img/c2/finish-800.webp" srcset="/img/c2/finish-800.webp 800w, /img/c2/finish-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A woman loads a dishwasher in a bright kitchen, from the Finish × Bosch commercial" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">01 / 07</span></div><div class="sc-body"><h3>Finish × Bosch</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">Commercial</span></p></div></a>
+      <a class="sel-card" href="/work/marakez-district-5/" data-case="district-5" data-cursor="Open" data-reveal aria-label="Marakez · District 5. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media" data-vm="1133477795"><img src="/img/c2/d5-800.webp" srcset="/img/c2/d5-800.webp 800w, /img/c2/d5-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A woman carries shopping bags through a sunlit arcade, from the District 5 film" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">02 / 07</span></div><div class="sc-body"><h3>Marakez · District 5</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">For Marakez · Co-produced with Digitent</span></p></div></a>
+      <a class="sel-card" href="/work/barns/" data-case="barns" data-cursor="Open" data-reveal aria-label="Barns. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media" data-vm="1160861534"><img src="/img/c2/barns17-800.webp" srcset="/img/c2/barns17-800.webp 800w, /img/c2/barns17-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A young gamer in a headset under blue light, from a Barns commercial" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">03 / 07</span></div><div class="sc-body"><h3>Barns</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">Commercial · Saudi Arabia</span></p></div></a>
+      <a class="sel-card" href="/work/il-monte-galala/" data-case="il-monte-galala" data-cursor="Open" data-reveal aria-label="Il Monte Galala. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media" data-vm="981979363" data-vc="2.017"><img src="/img/c2/monte-800.webp" srcset="/img/c2/monte-800.webp 800w, /img/c2/monte-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A woman paints at an easel in a bright room, from the Il Monte Galala film" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">04 / 07</span></div><div class="sc-body"><h3>Il Monte Galala</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">For Tatweer Misr · Co-produced with Digitent</span></p></div></a>
+      <a class="sel-card" href="/work/asar-ministry-of-hajj-and-umrah/" data-case="asar" data-cursor="Open" data-reveal aria-label="Asar · Ministry of Hajj and Umrah. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media" data-vm="1170540368"><img src="/img/c2/asar-800.webp" srcset="/img/c2/asar-800.webp 800w, /img/c2/asar-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A woman prays with prayer beads in her hands, from the Asar film" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">05 / 07</span></div><div class="sc-body"><h3>Asar · Ministry of Hajj and Umrah</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">Campaign film · Makkah</span></p></div></a>
+      <a class="sel-card" href="/work/majhool/" data-case="majhool" data-cursor="Open" data-reveal aria-label="Majhool. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media" data-vm="1147360854" data-vc="2.202" data-vt="180"><img src="/img/c2/majhool-800.webp" srcset="/img/c2/majhool-800.webp 800w, /img/c2/majhool-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="An old man in a red headscarf beside a young man, from the short film Majhool" loading="lazy" decoding="async"><span class="sc-kind mono">Film</span><span class="sc-n mono">06 / 07</span></div><div class="sc-body"><h3>Majhool</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">Short film · Co-produced with Raseef Studio / Last Phase</span></p></div></a>
+      <a class="sel-card" href="/work/nadec-founding-day/" data-case="nadec" data-cursor="Open" data-reveal aria-label="Nadec · Founding Day. Gentlemen Productions &amp; Co.. Open the case"><div class="sc-media" data-vm="1170729881"><img src="/img/c2/nadec-800.webp" srcset="/img/c2/nadec-800.webp 800w, /img/c2/nadec-1600.webp 1600w" sizes="(max-width: 820px) 100vw, 50vw" width="1600" height="900" alt="A family feast seen from above, from a Nadec Founding Day commercial" loading="lazy" decoding="async"><span class="sc-kind mono">Commercial</span><span class="sc-n mono">07 / 07</span></div><div class="sc-body"><h3>Nadec · Founding Day</h3><p class="sc-role"><b>Gentlemen Productions &amp; Co.</b><span class="mono">Commercial · Co-produced with Prism Productions</span></p></div></a>
     </div>
   </div>
 </section>
@@ -438,7 +433,7 @@
   </div>
 </div>
 
-<script src="/data.js?v=90e6f20a"></script>
-<script src="/app.js?v=90e6f20a"></script>
+<script src="/data.js?v=e83ba4d6"></script>
+<script src="/app.js?v=e83ba4d6"></script>
 </body>
 </html>
