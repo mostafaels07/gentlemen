@@ -25,8 +25,9 @@ export default {
   'gl-vodafone': {
     name: 'GL Capital × Vodafone × Red Bull brand promo',
     title: 'GL Capital × Vodafone × Red Bull, Brand Promo',
-    desc: 'A 39-second brand promo made as a three-way collaboration between GL Capital, Vodafone and Red Bull, produced by Gentlemen Productions & Co.',
-    text: ['A 39-second brand promo made as a three-way collaboration between GL Capital, Vodafone and Red Bull.'],
+    desc: 'A 39-second brand promo at sea, made as a three-way collaboration between GL Capital, Vodafone and Red Bull, produced by Gentlemen Productions & Co.',
+    text: ['A 39-second brand promo made as a three-way collaboration between GL Capital, Vodafone and Red Bull.',
+      'A speedboat races out to a yacht on the open sea. On deck, team stations wait in blue and orange with Vodafone signs and buzzers, and Red Bull’s logo rides over the boat’s wake.'],
     facts: [['Brands', 'GL Capital, Vodafone, Red Bull'], ['Type', 'Brand promo']],
     film: { date: '2026-12-24', secs: 39 }
   },
