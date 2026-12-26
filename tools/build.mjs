@@ -151,7 +151,8 @@ const DIRECTOR = w => (w.facts.find(f => f[0] === 'Director') || [])[1];
 function workGraph(c) {
   const w = WORK[c.id]; const url = SITE + workPath(c); const up = parentOf(c); const co = codown(c);
   const prod = co ? [ORG, { '@type': 'Organization', name: co }] : ORG;
-  const base = { name: w.name, description: w.desc, url, image: c.imgs.map(g => SITE + '/' + g.src), ...(w.place ? { contentLocation: { '@type': 'Place', name: w.place } } : {}) };
+  const real = c.imgs.filter(g => !g.ph);
+  const base = { name: w.name, description: w.desc, url, ...(real.length ? { image: real.map(g => SITE + '/' + g.src) } : {}), ...(w.place ? { contentLocation: { '@type': 'Place', name: w.place } } : {}) };
   const main = vid(c)
     ? { '@type': 'VideoObject', '@id': url + '#film', ...base, thumbnailUrl: [`${SITE}/img/og/${c.slug}.jpg`], uploadDate: w.film.date + 'T00:00:00+02:00', duration: iso(w.film.secs), embedUrl: 'https://player.vimeo.com/video/' + vid(c), productionCompany: prod, ...(DIRECTOR(w) ? { director: { '@type': 'Person', name: DIRECTOR(w) } } : {}), publisher: ORG }
     : { '@type': 'CreativeWork', '@id': url + '#work', ...base, creator: prod };
@@ -301,7 +302,7 @@ const oldMod = u => (oldMap.match(new RegExp('<loc>' + u.replace(/[.*+?^${}()|[\
 const noV = s => s.replace(/\?v=[\w]+/g, '');
 const same = f => fs.existsSync(path.join(ROOT, f)) && noV(read(f)) === noV(out[f]);
 const entry = (u, f, extra = '') => `  <url><loc>${u}</loc><lastmod>${(out[f] ? same(f) : true) && oldMod(u) || today}</lastmod>${extra}</url>`;
-const imgTags = c => c.imgs.map(g => `<image:image><image:loc>${SITE}/${g.src}</image:loc></image:image>`).join('');
+const imgTags = c => c.imgs.filter(g => !g.ph).map(g => `<image:image><image:loc>${SITE}/${g.src}</image:loc></image:image>`).join('');
 const vidTag = c => { const w = WORK[c.id]; return vid(c) ? `<video:video><video:thumbnail_loc>${SITE}/img/og/${c.slug}.jpg</video:thumbnail_loc><video:title>${esc(w.name)}</video:title><video:description>${esc(w.desc)}</video:description><video:player_loc>https://player.vimeo.com/video/${vid(c)}</video:player_loc><video:duration>${w.film.secs}</video:duration><video:publication_date>${w.film.date}</video:publication_date></video:video>` : ''; };
 out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
