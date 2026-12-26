@@ -65,7 +65,12 @@
       const soft = v.pz && sw / sh < 1;
       const W = Math.max(sw, sh * c * (soft ? v.pz : 1));
       ifr.classList.toggle('fade', !!soft);
-      ifr.style.width = Math.ceil(W) + 'px'; ifr.style.height = Math.ceil(W / av) + 'px';
+      // Vimeo picks its stream by the player's size in device pixels. A zoomed-in film would ask for 4K and stall on
+      // phones, so the player keeps a 1080p size (1440p on big screens) and is scaled up to cover the frame instead.
+      const cap = (matchMedia('(max-width: 820px), (pointer: coarse)').matches ? 1920 : 2560) / (devicePixelRatio || 1);
+      const k = W > cap ? W / cap : 1;
+      ifr.style.width = Math.ceil(W / k) + 'px'; ifr.style.height = Math.ceil(W / k / av) + 'px';
+      ifr.style.transform = 'translate(-50%,-50%)' + (k > 1 ? ' scale(' + k.toFixed(4) + ')' : '');
     }
     // size again whenever the slide's box changes (e.g. the home page was hidden when the player was made,
     // or the phone restored the tab at another size), so the film never sits at the browser's default 300x150
@@ -101,14 +106,11 @@
       // take the player away (cards far off screen), so a phone never holds more than a few films at once
       drop() { if (!ifr) return; const f = ifr; want = false; if (pl) pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; pct = 0; looping = false; },
       rewind() {},
-      // watchdog: if the film on screen stops moving for 1.5 s, ask it to play again; if that
-      // doesn't help, step it forward a fraction of a second (gets a stuck stream going again)
+      // watchdog: if the film on screen stops moving for 1.5 s and the player says it is paused, ask it to play again.
+      // A film that is only buffering is left alone: jumping ahead would make it fetch again and pause longer.
       tick(dt) {
         if (!want || !pl || last < 0) return; stall += dt; if (stall < 1500) return; stall = 0; nudges++;
-        pl.getPaused().then(p => {
-          if (p || nudges < 2) return pl.play();
-          return pl.getCurrentTime().then(t => pl.setCurrentTime(t + .25)).then(() => pl.play());
-        }).catch(() => {});
+        pl.getPaused().then(p => { if (p) return pl.play(); }).catch(() => {});
       }
     };
   }
