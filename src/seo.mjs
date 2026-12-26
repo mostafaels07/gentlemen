@@ -35,7 +35,7 @@ export const FOUNDERS = [
   { id: 'kareem-auf', name: 'Kareem Auf', jobTitle: 'Co-founder, Events and Artist Bookings' }
 ];
 
-export const SERVICES = ['Commercial production', 'Brand films and short films', 'Music videos', 'Production service and line production in Egypt', 'Casting, locations and filming permits', 'Concerts and live events', 'Artist bookings and management', 'Creative development', 'Editing, colour grading and sound'];
+export const SERVICES = ['Commercial production', 'Brand films and short films', 'Music videos', 'Production services and line production in Egypt', 'Casting, locations and filming permits', 'Concerts and live events', 'Artist bookings and management', 'Creative development', 'Editing, colour grading and sound'];
 
 export const org = () => ({
   '@type': 'Organization', '@id': SITE + '/#organization', name: NAME,
