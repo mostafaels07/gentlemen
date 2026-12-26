@@ -58,7 +58,7 @@
     return vmLib;
   }
   function Vim(s, v) {
-    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0, looping = false, resumeAt = 0;
+    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0, looping = false, resumeAt = 0, wait = 0, tries = 0;
     function size() {
       if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
       const c = v.c && v.c > av ? v.c : av;
@@ -86,7 +86,7 @@
         if (ifr !== me) return; // dropped before Vimeo's script arrived
         pl = new V.Player(ifr);
         pl.on('timeupdate', d => {
-          if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; }
+          if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; tries = 0; }
           if (v.end) pct = Math.min(1, d.seconds / v.end); else if (d.percent != null) pct = d.percent;
           if (d.seconds > .05) show();
           // the reel ends on titles: go back to the start at v.end instead of playing them
@@ -97,10 +97,11 @@
         (want ? pl.play() : pl.pause()).catch(() => {});
       }).catch(() => {});
     }
+    function remake(at) { const f = ifr; if (pl) pl.destroy().catch(() => {}); if (f) f.remove(); ifr = null; pl = null; last = -1; nudges = 0; stall = 0; wait = 0; make(at); }
     addEventListener('resize', size); addEventListener('pageshow', size);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) size(); });
     return {
-      start() { if (!ifr) make(); size(); if (!want) { want = true; stall = 0; if (pl) pl.play().catch(() => {}); } },
+      start() { if (!ifr) make(); size(); if (!want) { want = true; stall = 0; wait = 0; if (pl) pl.play().catch(() => {}); } },
       pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
       warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')), progress: () => pct,
       // take the player away (cards far off screen), so a phone never holds more than a few films at once
@@ -109,9 +110,12 @@
       // watchdog for a film on screen that stops moving. Short buffering (under 3 s) is left alone. After 3 s: ask it to
       // play; after 6 s step just past the stuck spot (a stuck stream starts fetching again); after 12 s make a fresh player
       // at that point. Seen on phones: the reel froze for good a few seconds in, with the button still showing pause.
+      // A film that never starts (no picture after 9 s) gets a fresh player, twice at most; until then the still shows.
       tick(dt) {
-        if (!want || !pl || last < 0) return; stall += dt; if (stall < 3000) return; stall = 0; nudges++;
-        if (nudges >= 4) { const at = Math.floor(last + 1), f = ifr; pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; nudges = 0; make(at); return; }
+        if (!want || !ifr) return;
+        if (last < 0) { wait += dt; if (wait > 9000 && tries < 2) { tries++; remake(resumeAt || v.t || 0); } return; }
+        if (!pl) return; stall += dt; if (stall < 3000) return; stall = 0; nudges++;
+        if (nudges >= 4) { remake(Math.floor(last + 1)); return; }
         pl.getPaused().then(p => {
           if (p || nudges < 2) return pl.play();
           return pl.getCurrentTime().then(t => pl.setCurrentTime(t + .4 * nudges)).then(() => pl.play());
@@ -133,6 +137,8 @@
     const seen = new IntersectionObserver(es => es.forEach(e => { const x = by.get(e.target); x.on = e.isIntersecting; if (x.on && !document.hidden) x.film.start(); else x.film.pause(); }), { threshold: .5 });
     items.forEach(x => { near.observe(x.m); seen.observe(x.m); });
     document.addEventListener('visibilitychange', () => items.forEach(x => { if (document.hidden || !x.on) x.film.pause(); else x.film.start(); }));
+    // the same watchdog as the hero films: a card film that freezes or never starts is set going again
+    setInterval(() => { if (!document.hidden) items.forEach(x => { if (x.on) x.film.tick(500); }); }, 500);
   }
 
   let heroFirst = Promise.resolve();
