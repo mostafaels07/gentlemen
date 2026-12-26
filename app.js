@@ -45,6 +45,82 @@
   }
 
   /* ================= hero showreel ================= */
+  // ---- Vimeo's own player, embedded in the hero and in the home project cards (background mode: muted, looping, no controls).
+  // It sits over the still and fades in once Vimeo's player API reports the film playing, so a slow or
+  // blocked player never shows a black box. Sized like object-fit: cover; v.c trims burnt-in letterbox bars.
+  // Add ?vmdebug=1 to the address to show the player at once (to see what Vimeo itself displays).
+  const VMDEBUG = /[?&]vmdebug/.test(location.search);
+  let vmLib = null;
+  function vimeoLib() {
+    if (window.Vimeo && window.Vimeo.Player) return Promise.resolve(window.Vimeo);
+    if (!vmLib) vmLib = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://player.vimeo.com/api/player.js'; sc.async = true; sc.onload = () => ok(window.Vimeo); sc.onerror = no; document.head.appendChild(sc); });
+    return vmLib;
+  }
+  function Vim(s, v) {
+    let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0, pct = 0;
+    function size() {
+      if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
+      const c = v.c && Math.abs(av - 16 / 9) < .03 ? v.c : av;
+      const soft = v.pz && sw / sh < 1;
+      const W = Math.max(sw, sh * c * (soft ? v.pz : 1));
+      ifr.classList.toggle('fade', !!soft);
+      ifr.style.width = Math.ceil(W) + 'px'; ifr.style.height = Math.ceil(W / av) + 'px';
+    }
+    // size again whenever the slide's box changes (e.g. the home page was hidden when the player was made,
+    // or the phone restored the tab at another size), so the film never sits at the browser's default 300x150
+    if (window.ResizeObserver) new ResizeObserver(() => size()).observe(s.f);
+    const show = () => { if (want) { size(); ifr.classList.add('on'); } };
+    function make() {
+      ifr = el('iframe', 'vm'); ifr.title = s.f.getAttribute('aria-label') || ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
+      ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
+      ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1` + (v.t ? `#t=${v.t}s` : '');
+      s.f.appendChild(ifr); size(); const me = ifr;
+      if (VMDEBUG) ifr.classList.add('on');
+      vimeoLib().then(V => {
+        if (ifr !== me) return; // dropped before Vimeo's script arrived
+        pl = new V.Player(ifr);
+        pl.on('timeupdate', d => { if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; } if (d.percent != null) pct = d.percent; if (d.seconds > .05) show(); });
+        pl.on('play', show); pl.on('playing', show);
+        Promise.all([pl.getVideoWidth(), pl.getVideoHeight()]).then(([w, h]) => { if (w && h) { av = w / h; size(); } }).catch(() => {});
+        (want ? pl.play() : pl.pause()).catch(() => {});
+      }).catch(() => {});
+    }
+    addEventListener('resize', size); addEventListener('pageshow', size);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) size(); });
+    return {
+      start() { if (!ifr) make(); size(); if (!want) { want = true; stall = 0; if (pl) pl.play().catch(() => {}); } },
+      pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
+      warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')), progress: () => pct,
+      // take the player away (cards far off screen), so a phone never holds more than a few films at once
+      drop() { if (!ifr) return; const f = ifr; want = false; if (pl) pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; pct = 0; },
+      rewind() {},
+      // watchdog: if the film on screen stops moving for 1.5 s, ask it to play again; if that
+      // doesn't help, step it forward a fraction of a second (gets a stuck stream going again)
+      tick(dt) {
+        if (!want || !pl || last < 0) return; stall += dt; if (stall < 1500) return; stall = 0; nudges++;
+        pl.getPaused().then(p => {
+          if (p || nudges < 2) return pl.play();
+          return pl.getCurrentTime().then(t => pl.setCurrentTime(t + .25)).then(() => pl.play());
+        }).catch(() => {});
+      }
+    };
+  }
+
+  // ---- home project cards: each card plays its own film silently while it is on screen.
+  // The player is made when a card comes within a screen of view, plays while at least half the card shows,
+  // and is taken away once the card is far off (or its page is hidden), so a phone holds only a few films at once.
+  const SAVE = !!(navigator.connection && navigator.connection.saveData);
+  function initCardFilms(root) {
+    if (RM || SAVE || !window.IntersectionObserver) return;
+    const items = $$('.sc-media[data-vm]', root).map(m => ({ m, on: false, film: Vim({ f: m }, { id: m.dataset.vm, c: +m.dataset.vc || 0, t: +m.dataset.vt || 0 }) }));
+    if (!items.length) return;
+    const by = new Map(items.map(x => [x.m, x]));
+    const near = new IntersectionObserver(es => es.forEach(e => { const x = by.get(e.target); if (e.isIntersecting) x.film.warm(); else { x.on = false; x.film.drop(); } }), { rootMargin: '40% 0px' });
+    const seen = new IntersectionObserver(es => es.forEach(e => { const x = by.get(e.target); x.on = e.isIntersecting; if (x.on && !document.hidden) x.film.start(); else x.film.pause(); }), { threshold: .5 });
+    items.forEach(x => { near.observe(x.m); seen.observe(x.m); });
+    document.addEventListener('visibilitychange', () => items.forEach(x => { if (document.hidden || !x.on) x.film.pause(); else x.film.start(); }));
+  }
+
   let heroFirst = Promise.resolve();
   function startHero() {
     const H = D.hero, n = H.length;
@@ -52,7 +128,10 @@
     const PORTRAIT = '(orientation: portrait) and (max-width: 900px)';
     const SLIDE_MS = 8750, DUR = 1250, C = 131.95;
     const ring = $('#ring'), playBtn = $('#playBtn'), idxList = $('#reelIndex');
-    $('#cntN').textContent = pad(n);
+    // one film (the showreel) = reel mode: no slides to step through, the ring shows how far the film has played
+    const REEL = n === 1; if (REEL) { heroEl.classList.add('hero--reel'); heroEl.removeAttribute('aria-roledescription'); }
+    const txt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+    txt('cntN', pad(n));
 
     // ---- motion: sharp film frames shown over the still. A frame is shown only once it has fully
     // loaded and decoded, so quality never drops. Frames load coarse-to-fine (0, n/2, n/4, 3n/4 ...),
@@ -97,64 +176,6 @@
       return { start() { if (!on) { on = true; pump(); } }, pause() { on = false; }, warm() {}, live: () => shown >= 0, rewind() { t = 0; }, tick };
     }
 
-    // ---- Vimeo's own player, embedded in a hero slide (background mode: muted, looping, no controls).
-    // It sits over the still and fades in once Vimeo's player API reports the film playing, so a slow or
-    // blocked player never shows a black box. Sized like object-fit: cover; v.c trims burnt-in letterbox bars.
-    // Add ?vmdebug=1 to the address to show the player at once (to see what Vimeo itself displays).
-    const VMDEBUG = /[?&]vmdebug/.test(location.search);
-    let vmLib = null;
-    function vimeoLib() {
-      if (window.Vimeo && window.Vimeo.Player) return Promise.resolve(window.Vimeo);
-      if (!vmLib) vmLib = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://player.vimeo.com/api/player.js'; sc.async = true; sc.onload = () => ok(window.Vimeo); sc.onerror = no; document.head.appendChild(sc); });
-      return vmLib;
-    }
-    function Vim(s, v) {
-      let ifr = null, pl = null, want = false, av = 16 / 9, last = -1, stall = 0, nudges = 0;
-      function size() {
-        if (!ifr) return; const sw = s.f.clientWidth, sh = s.f.clientHeight; if (!sw || !sh) return;
-        const c = v.c && Math.abs(av - 16 / 9) < .03 ? v.c : av;
-        const soft = v.pz && sw / sh < 1;
-        const W = Math.max(sw, sh * c * (soft ? v.pz : 1));
-        ifr.classList.toggle('fade', !!soft);
-        ifr.style.width = Math.ceil(W) + 'px'; ifr.style.height = Math.ceil(W / av) + 'px';
-      }
-      // size again whenever the slide's box changes (e.g. the home page was hidden when the player was made,
-      // or the phone restored the tab at another size), so the film never sits at the browser's default 300x150
-      if (window.ResizeObserver) new ResizeObserver(() => size()).observe(s.f);
-      const show = () => { if (want) { size(); ifr.classList.add('on'); } };
-      function make() {
-        ifr = el('iframe', 'vm'); ifr.title = s.f.getAttribute('aria-label') || ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
-        ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
-        ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1` + (v.t ? `#t=${v.t}s` : '');
-        s.f.appendChild(ifr); size();
-        if (VMDEBUG) ifr.classList.add('on');
-        vimeoLib().then(V => {
-          pl = new V.Player(ifr);
-          pl.on('timeupdate', d => { if (!d) return; if (d.seconds !== last) { last = d.seconds; stall = 0; nudges = 0; } if (d.seconds > .05) show(); });
-          pl.on('play', show); pl.on('playing', show);
-          Promise.all([pl.getVideoWidth(), pl.getVideoHeight()]).then(([w, h]) => { if (w && h) { av = w / h; size(); } }).catch(() => {});
-          (want ? pl.play() : pl.pause()).catch(() => {});
-        }).catch(() => {});
-      }
-      addEventListener('resize', size); addEventListener('pageshow', size);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) size(); });
-      return {
-        start() { if (!ifr) make(); size(); if (!want) { want = true; stall = 0; if (pl) pl.play().catch(() => {}); } },
-        pause() { if (want) { want = false; if (pl) pl.pause().catch(() => {}); } },
-        warm() { if (!ifr) make(); }, live: () => !!(ifr && ifr.classList.contains('on')),
-        rewind() {},
-        // watchdog: if the film on screen stops moving for 1.5 s, ask it to play again; if that
-        // doesn't help, step it forward a fraction of a second (gets a stuck stream going again)
-        tick(dt) {
-          if (!want || !pl || last < 0) return; stall += dt; if (stall < 1500) return; stall = 0; nudges++;
-          pl.getPaused().then(p => {
-            if (p || nudges < 2) return pl.play();
-            return pl.getCurrentTime().then(t => pl.setCurrentTime(t + .25)).then(() => pl.play());
-          }).catch(() => {});
-        }
-      };
-    }
-
     const slides = H.map((h, i) => {
       const f = el('div', 'slide');
       f.setAttribute('role', 'group'); f.setAttribute('aria-roledescription', 'slide');
@@ -178,7 +199,7 @@
     }
 
     // reel index (labelled thumbnails)
-    const items = H.map((h, i) => {
+    const items = !idxList ? [] : H.map((h, i) => {
       const li = el('li'); const b = el('button', 'ri'); b.type = 'button';
       b.setAttribute('aria-label', 'Show ' + (i + 1) + ' of ' + n + ': ' + h.title);
       const th = el('img', 'ri-img'); th.src = `${ROOT}img/h3/${h.k}-t.webp`; th.alt = ''; th.loading = 'lazy'; th.decoding = 'async'; th.draggable = false;
@@ -191,11 +212,11 @@
     let playing = !RM, hoverUI = false, visible = true, dragging = false, elapsed = 0;
 
     function setUI(k) {
-      $('#cntI').textContent = pad(k + 1);
-      $('#capN').textContent = pad(k + 1) + ' / ' + pad(n); $('#capT').textContent = H[k].title; $('#capM').textContent = H[k].meta;
+      txt('cntI', pad(k + 1));
+      txt('capN', pad(k + 1) + ' / ' + pad(n)); txt('capT', H[k].title); txt('capM', H[k].meta);
       items.forEach((b, j) => b.setAttribute('aria-current', j === k ? 'true' : 'false'));
-      const li = items[k].parentElement;
-      if (idxList.scrollWidth > idxList.clientWidth + 4) {
+      const li = items[k] && items[k].parentElement;
+      if (li && idxList.scrollWidth > idxList.clientWidth + 4) {
         const lr = idxList.getBoundingClientRect(), ir = li.getBoundingClientRect();
         const left = idxList.scrollLeft + (ir.left - lr.left) - (lr.width - ir.width) / 2;
         idxList.scrollTo({ left: Math.max(0, left), behavior: RM ? 'auto' : 'smooth' });
@@ -258,9 +279,10 @@
     }
     let held = false;
     playBtn.addEventListener('click', () => { if (playing) { stop(); held = true; } else { play(); held = false; } });
-    $('#prevBtn').addEventListener('click', () => prev({ user: true }));
-    $('#nextBtn').addEventListener('click', () => next({ user: true }));
-    $('#openBtn').addEventListener('click', () => openCase(H[idx].case));
+    const on = (id, f) => { const e = document.getElementById(id); if (e) e.addEventListener('click', f); };
+    on('prevBtn', () => prev({ user: true }));
+    on('nextBtn', () => next({ user: true }));
+    on('openBtn', () => openCase(H[idx].case));
     const reel = $('#reel');
     reel.addEventListener('mouseenter', () => { hoverUI = true; }); reel.addEventListener('mouseleave', () => { hoverUI = false; });
     heroEl.addEventListener('focusin', e => { try { if (e.target.matches(':focus-visible')) stop(); } catch (err) { /* old browsers */ } });
@@ -274,10 +296,11 @@
     let last = performance.now();
     (function loop(now) {
       const dt = Math.min(100, now - last); last = now;
-      if (playing && visible && !hoverUI && !busy && !dragging && !document.hidden && !body.classList.contains('is-loading')) {
+      if (!REEL && playing && visible && !hoverUI && !busy && !dragging && !document.hidden && !body.classList.contains('is-loading')) {
         elapsed += dt; if (elapsed >= SLIDE_MS) { elapsed = 0; next(); }
       }
-      ring.style.strokeDashoffset = (C * (1 - clamp(elapsed / SLIDE_MS, 0, 1))).toFixed(2);
+      const pr = REEL ? (slides[0].mo ? slides[0].mo.progress() : 0) : elapsed / SLIDE_MS;
+      ring.style.strokeDashoffset = (C * (1 - clamp(pr, 0, 1))).toFixed(2);
       const moOK = !held && visible && !document.hidden;
       for (const s of slides) if (s.mo) {
         if (moOK && (s.f.classList.contains('is-cur') || s.f.classList.contains('is-in'))) { s.mo.start(); s.mo.tick(dt); } else s.mo.pause();
@@ -288,7 +311,7 @@
     })(last);
 
     // swipe / drag to scrub between frames
-    (function swipe() {
+    if (!REEL) (function swipe() {
       let id = null, sx = 0, sy = 0, t0 = 0, dx = 0, decided = false, target = -1, dir = 0, p = 0;
       stage.addEventListener('pointerdown', e => {
         if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -322,9 +345,9 @@
     slides[0].f.classList.add('is-cur'); kb(slides[0]); setUI(0);
     if (RM) stop();
     const first = load(0);
-    first.then(() => { load(1); load(n - 1); });
+    if (n > 1) first.then(() => { load(1); load(n - 1); });
     heroFirst = first;
-    if (FINE && !RM) stage.dataset.cursor = 'Drag';
+    if (FINE && !RM && !REEL) stage.dataset.cursor = 'Drag';
   }
 
   /* ================= clock ================= */
@@ -483,7 +506,7 @@
   }), { threshold: .5 });
   // everything a page needs the first time it is on screen
   function wireView(root) {
-    wireText(root);
+    wireText(root); initCardFilms(root);
     $$('[data-reveal]', root).forEach(watchReveal);
     $$('[data-split]', root).forEach(e => RM ? e.classList.add('in') : revealIO.observe(e));
     $$('[data-count]', root).forEach(e => countIO.observe(e));
