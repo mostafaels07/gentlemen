@@ -22,7 +22,7 @@ Then run (Node 18 or later, nothing to install):
     node tools/build.mjs --check    # fails if a built page is out of date
     node tools/build.mjs --single out   # one-file preview in out/ (also copy img/ and assets/)
 
-In `src/`, link to pages as `#studio`, `#contact`, `#work/barns`. The build turns those into real addresses.
+In `src/`, link to pages as `#studio`, `#contact`, `#work/barns`, and to a place on a page as `#studio#nour-amr`. The build turns those into real addresses (`/studio/#nour-amr`).
 
 A new project of ours needs three things: its entry in `data.js` with `"ours":true`, `"grp":"co"` and a `slug`; an entry in `src/work.mjs`; and a 1200x630 share picture at `img/og/<slug>.jpg`.
 

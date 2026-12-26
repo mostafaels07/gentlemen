@@ -223,11 +223,12 @@ ${JSON.stringify({ '@context': 'https://schema.org', '@graph': ld }, null, 1).re
 <noscript><style>.loader{display:none}body.is-loading{overflow:auto}[data-reveal]{opacity:1;transform:none}</style></noscript>`;
 }
 
-/* ---------- links: "#studio" in src/ becomes "/studio/" on the site; files get addresses from the root ---------- */
+/* ---------- links: "#studio" in src/ becomes "/studio/" on the site ("#studio#nour-amr" becomes "/studio/#nour-amr");
+   files get addresses from the root ---------- */
 const ROUTE = { ...Object.fromEntries(Object.entries(PAGES).map(([k, p]) => [k, p.path])), 'filming-in-egypt': '/filming-in-egypt/', ...Object.fromEntries(OURS.map(c => ['work/' + c.slug, workPath(c)])) };
 function finish(html) {
   return html
-    .replace(/href="#([a-z0-9/-]+)"/g, (m, k) => (ROUTE[k] ? `href="${ROUTE[k]}"` : m))
+    .replace(/href="#([a-z0-9/-]+)(#[a-z0-9-]+)?"/g, (m, k, f) => (ROUTE[k] ? `href="${ROUTE[k]}${f || ''}"` : m))
     .replace(/\b(src|href)="(img|assets|ar)\//g, '$1="/$2/')
     .replace(/\b(src|href)="((?:styles\.css|app\.js|data\.js)\?|[a-z-]+\.html")/g, '$1="/$2')
     .replace(/\b((?:image)?srcset)="([^"]+)"/g, (m, a, v) => `${a}="${v.replace(/(^|,\s*)img\//g, '$1/img/')}"`)
@@ -241,7 +242,8 @@ if (SINGLE) {
   const keys = ['home', 'commercials', 'events', 'nour', 'services', 'studio', 'contact'];
   const views = keys.map(k => viewHtml(k).replace(/^<div class="view" data-view="(\w+)">/, (m, n) => `<div class="view" data-view="${n}" data-title="${esc(PAGES[k].title)}"${k === 'home' ? '' : ' hidden'}>`)).join('\n');
   let html = page(head({ title: PAGES.home.title, desc: PAGES.home.desc, robots: 'noindex, nofollow' }).replace(gaTag + '\n', '').replace('<meta name="viewport"', `<meta name="claude:search" content="${esc(NAME)} website: Cairo production house for commercials, live events and film, with services, selected work, case studies, Nour Amr's past work and the founders' bios">\n<meta name="viewport"`), views, '');
-  html = html.replace(/href="#(work\/[a-z0-9-]+)"( data-case)/g, 'href="#$1"$2')
+  html = html.replace(/href="#([a-z]+)#[a-z0-9-]+"/g, 'href="#$1"') // the preview switches pages by #hash, so a link to a place on a page opens the page
+    .replace(/href="#(work\/[a-z0-9-]+)"( data-case)/g, 'href="#$1"$2')
     .replace(/href="#(filming-in-egypt|questions|work\/[a-z0-9-]+)"(?! data-case)/g, (m, k) => `href="${SITE}${ROUTE[k]}" target="_blank" rel="noopener"`)
     .replace(/href="([a-z-]+\.html|ar\/)"/g, `href="${SITE}/$1" target="_blank" rel="noopener"`);
   fs.mkdirSync(SINGLE, { recursive: true });

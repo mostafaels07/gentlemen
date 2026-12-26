@@ -975,3 +975,6 @@ a.open-btn{text-decoration:none;color:inherit}
   .hero:not(.hero--reel) .stage-shade{background:linear-gradient(to bottom,rgba(13,13,13,.34) 0,rgba(13,13,13,0) 16%),
     linear-gradient(to top,rgba(13,13,13,.9) 0,rgba(13,13,13,.72) 30%,rgba(13,13,13,.36) 50%,rgba(13,13,13,0) 68%)}
 }
+
+/* a founder's name on the home page opens the Studio page at that founder's bio, just under the top bar */
+.bio{scroll-margin-top:clamp(108px,15vh,140px)}
