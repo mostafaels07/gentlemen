@@ -76,10 +76,10 @@
     // or the phone restored the tab at another size), so the film never sits at the browser's default 300x150
     if (window.ResizeObserver) new ResizeObserver(() => size()).observe(s.f);
     const show = () => { if (want) { size(); ifr.classList.add('on'); } };
-    function make() {
+    function make(at) {
       ifr = el('iframe', 'vm'); ifr.title = s.f.getAttribute('aria-label') || ''; ifr.setAttribute('aria-hidden', 'true'); ifr.tabIndex = -1;
       ifr.allow = 'autoplay; fullscreen; picture-in-picture'; ifr.setAttribute('frameborder', '0');
-      ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1` + (v.t ? `#t=${v.t}s` : '');
+      ifr.src = `https://player.vimeo.com/video/${v.id}?background=1&autoplay=1&loop=1&muted=1&autopause=0&dnt=1` + ((at || v.t) ? `#t=${at || v.t}s` : '');
       s.f.appendChild(ifr); size(); const me = ifr;
       if (VMDEBUG) ifr.classList.add('on');
       vimeoLib().then(V => {
@@ -106,11 +106,16 @@
       // take the player away (cards far off screen), so a phone never holds more than a few films at once
       drop() { if (!ifr) return; const f = ifr; want = false; if (pl) pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; pct = 0; looping = false; },
       rewind() {},
-      // watchdog: if the film on screen stops moving for 1.5 s and the player says it is paused, ask it to play again.
-      // A film that is only buffering is left alone: jumping ahead would make it fetch again and pause longer.
+      // watchdog for a film on screen that stops moving. Short buffering (under 3 s) is left alone. After 3 s: ask it to
+      // play; after 6 s step just past the stuck spot (a stuck stream starts fetching again); after 12 s make a fresh player
+      // at that point. Seen on phones: the reel froze for good a few seconds in, with the button still showing pause.
       tick(dt) {
-        if (!want || !pl || last < 0) return; stall += dt; if (stall < 1500) return; stall = 0; nudges++;
-        pl.getPaused().then(p => { if (p) return pl.play(); }).catch(() => {});
+        if (!want || !pl || last < 0) return; stall += dt; if (stall < 3000) return; stall = 0; nudges++;
+        if (nudges >= 4) { const at = Math.floor(last + 1), f = ifr; pl.destroy().catch(() => {}); f.remove(); ifr = null; pl = null; last = -1; nudges = 0; make(at); return; }
+        pl.getPaused().then(p => {
+          if (p || nudges < 2) return pl.play();
+          return pl.getCurrentTime().then(t => pl.setCurrentTime(t + .4 * nudges)).then(() => pl.play());
+        }).catch(() => {});
       }
     };
   }
